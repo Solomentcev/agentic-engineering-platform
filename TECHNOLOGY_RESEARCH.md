@@ -364,3 +364,41 @@ find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
 - **Выбор платформы:** не сделан.
 - **Допуск к недоверенному коду:** ни один кандидат пока не прошёл блокирующие security checks.
 - **Следующий этап после read-only локального аудита:** единый controlled PoC в disposable repository с проверкой workspace isolation, verifier isolation, Judge independence, human gate и resume/idempotency.
+
+
+### 11.1. Фактические результаты локального аудита (2026-12-25)
+
+Пользователь выполнил read-only команды для Claw 8.15.1 и двух ранее созданных workflow runs.
+
+**Состояние установки и конфигурации:**
+- CLI установлен: `clawo --version` → `8.15.1`.
+- Серверный процесс активен: `clawo serve`, PID `1910149` на момент аудита.
+- Файл конфигурации физически ещё не создан; CLI использует factory defaults: default engine `claude`, `engines: {}`.
+- `clawo agents-list` → `No agents found`.
+- Список community presets schema-validated, но Claw прямо указывает, что они не запускались в локальной среде. Это не подтверждает доступность или работоспособность соответствующих CLI/ACP engines.
+- Следовательно, Claw **Installed** и **Running**, но локальная конфигурация engines/agents не подтверждена как готовая к воспроизводимому использованию.
+
+**Run `wf-my1j5el7-77c5ab` — завершённый fanout с частичным результатом:**
+- Workflow state: `completed`; outcome: `unverified`; `synthesize: true`.
+- Agent `opencode`, model `openrouter/z-ai/glm-5.3:free`: `ok: false`, error `Provider returned error`, duration около 208 секунд.
+- Agent `opencode-2`, model `ollama/qwen3:8b`: `ok: true`, duration около 32 секунд; вернул общий список критериев Code Review.
+- Ответ успешного агента не содержит анализа конкретных файлов, доказательств или результатов проверок. В рабочем каталоге smoke-проекта Java-файлов не обнаружено (согласно сообщению агента).
+- `clawo verify`: `Failed: no evidence recorded for this run`.
+
+Интерпретация: подтверждён один успешный ответ локальной модели через OpenCode внутри fanout, но не успешное Code Review, не надёжная работа двух engines и не верифицированный workflow. Состояние `completed` означает завершение узла orchestration, а не принятие результата по качеству.
+
+**Run `wf-my1ju9v5-bc496b` — fanout завершился отказом обоих агентов:**
+- Workflow state: `failed`; outcome: `unverified`; `synthesize: false`.
+- Agent `custom`, model `gigacode-custom`: ошибка `customEngine config is required for engine type "custom"`; отказ произошёл практически сразу.
+- Agent `opencode`, model `ollama/qwen3:8b`: ошибка `Response remained empty after two continuations`.
+- Workflow error: `2/2 agent(s) failed`.
+- `clawo verify`: `Failed: no evidence recorded for this run`.
+- Этот run выполнялся в `/home/denis/JAVA_PROJECTS/LB_Calc_Web`; не использовать данный репозиторий для следующих PoC без отдельного согласования.
+
+**Итог аудита:**
+- **Verified:** Claw server запускает workflow; связка Claw → OpenCode → Ollama Qwen3:8b однажды вернула содержательный текстовый ответ.
+- **Not verified:** стабильная работа нескольких engines; GigaCode Custom Engine; качественный анализ исходного кода; независимое специализированное судейство; acceptance verification/evidence; безопасность sandbox; recovery и idempotency на реальном сценарии.
+- **Failed:** OpenRouter GLM 5.3 Free в первом fanout; GigaCode Custom Engine из-за отсутствующей конфигурации; OpenCode/Qwen3 во втором fanout.
+- Нулевой `costUsd` в записях не следует трактовать как доказательство отсутствия всех затрат или как оценку производительности.
+
+Результаты усиливают вывод, что Claw — кандидат для контролируемого PoC, но не готовая и не выбранная orchestration platform. Следующий шаг — не запускать новые workflow вслепую, а сначала определить минимальную конфигурацию одного реально доступного engine и безопасную disposable-среду; затем отдельно проверить запуск, изоляцию и evidence. Не возобновлять старые runs и не повторять эксперименты на LB_Calc_Web.
