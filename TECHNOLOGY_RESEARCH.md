@@ -359,11 +359,12 @@ find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
 
 ## 12. Обновлённый статус
 
-- **Claw Orchestrator:** сохраняет статус первого кандидата на аудит; выявлены два обязательных технических риска — host-side verifier execution и at-least-once side effects.
-- **OpenHands:** подтверждена более чёткая компонентная архитектура и ACP support; выявлены риски host filesystem при локальном запуске и ослабление изоляции при `--privileged`.
-- **Выбор платформы:** не сделан.
-- **Допуск к недоверенному коду:** ни один кандидат пока не прошёл блокирующие security checks.
-- **Следующий этап после read-only локального аудита:** единый controlled PoC в disposable repository с проверкой workspace isolation, verifier isolation, Judge independence, human gate и resume/idempotency.
+- **Claw Orchestrator:** выбран как основной workflow runtime для первого этапа реализации; решение условное и ограничено блокирующими security gates.
+- **OpenHands:** не включён в обязательный начальный стек; может рассматриваться позднее как execution backend, если даст измеримое преимущество в изоляции или совместимости агентов.
+- **Temporal и LangGraph:** не выбраны; не добавляем второй workflow runtime и не переносим orchestration logic в собственный код.
+- **Собственный оркестратор:** исключён.
+- **Допуск к недоверенному коду:** No-Go до подтверждения изоляции агента и verifier, сетевых ограничений, защиты acceptance/evidence и блокирующего human approval.
+- **Следующий этап:** реализация первого сквозного workflow согласно `ARCHITECTURE_BASELINE.md`; сначала проверяется минимальная конфигурация одного агента и безопасной среды, затем добавляются независимые Judge-роли.
 
 
 ### 11.1. Фактические результаты локального аудита (2026-12-25)
