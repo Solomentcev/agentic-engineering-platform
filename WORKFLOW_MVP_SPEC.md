@@ -115,7 +115,7 @@ Node IDs below are stable identifiers for the first implementation. Every struct
 | `judge_code` | `agent` | Task spec, relevant architecture conventions, diff, verifier evidence | `judge-report.schema.json`, role `architecture_code` | Verified read-only mode; no shell/write tools; separate invocation and context |
 | `adjudication` | `agent` | Both judge reports, verifier verdict/evidence summary, caller contract identity, task spec | `adjudication.schema.json` | Read-only; may classify and reconcile findings, may not alter source, contract, tests, or judge reports |
 | `decision_router` | `router` | Structured adjudication result and verifier verdict | Routes only an accepted and verified result to approval; all other states fail closed | Declarative Claw conditions only |
-| `approval_gate` | `human_gate` | Complete evidence summary, diff identity, adjudication, risk statement | Explicit human approval/rejection recorded in run | Approval is required; rejection terminates without delivery |
+| `approval_gate` | `human_gate` | Complete evidence summary, diff identity, adjudication, risk statement | Explicit human approval/rejection recorded in run | Approval is required; explicit `next: "close"`; rejection terminates without delivery |
 | `exception_gate` | `human_gate` | Failed/uncertain evidence and blocking findings | Human review/acknowledgement; no delivery path | Must not convert a failed or unverified run into an accepted result; explicit `next: "close"` |
 | `close` | `agent` | Gate result, adjudication, verifier verdict and artifact references | Read-only terminal run summary with final status and unresolved limitations | Read-only; no tools or external side effects; last node in the workflow |
 
