@@ -70,6 +70,9 @@ Initial logical roles:
 
 These are workflow roles, not a requirement for eight different models or providers. Independence is established through separate invocations, role-specific prompts, read-only access for judges, protected evidence and separation from implementer context. Model/provider diversity is a strengthening measure, not a substitute for these controls.
 
+- In Claw, use separate `agent` nodes with role-specific prompts and inputs for the Judge roles. A `fanout` node distributes one shared prompt and therefore is not, by itself, an implementation of differentiated Specification / Code / Testing / Security Judges.
+- Set `permissionMode` explicitly on every Claw agent node. Claw's documented default for an `agent` node is `bypassPermissions`; this default is unacceptable for Judges and must never be relied upon implicitly. Judges must use a verified read-only mode.
+
 ## 6. Implementation boundary
 
 Do not build:
@@ -99,7 +102,7 @@ No run against an untrusted repository is allowed until all of these are demonst
 8. Run artifacts identify repository SHA, workflow/spec/contract versions, agent/model/tool versions and check results.
 9. Resume/retry behavior is understood; external side effects are idempotent or gated against duplicate execution.
 
-Claw's own agent sandbox flags are not accepted as proof that verifier commands are isolated. A minimal environment is not equivalent to filesystem, process or network isolation.
+Claw's own agent sandbox flags are not accepted as proof that verifier commands are isolated. A minimal environment is not equivalent to filesystem, process or network isolation. The verifier runs outside the agent sandbox; therefore its command checks must execute inside the separately isolated verifier environment, not directly on the host.
 
 ## 8. First implementation increment
 
