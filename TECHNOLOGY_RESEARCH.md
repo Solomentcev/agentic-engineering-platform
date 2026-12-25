@@ -232,3 +232,135 @@ SWE-bench — набор реальных GitHub issues, где агент по�
 4. LangGraph — reference/исключён из основного shortlist при текущем запрете на собственную orchestration implementation.
 
 **Архитектурное решение не принято.** Следующий этап — практическая проверка Claw и OpenHands по единому набору критериев безопасности, долговечности, независимого судейства и воспроизводимости.
+
+
+## 9. Уточнение по документации: lifecycle и границы безопасности
+
+**Дата уточнения:** 2026-12-25. Проверены актуальные публичные документы Claw Orchestrator и OpenHands.
+
+### 9.1. Claw Orchestrator: важные свойства durable workflow
+
+В документации workflow kernel зафиксированы следующие свойства:
+
+- Состояние run сохраняется в `spec.json`, `run.json`, `events.jsonl`, сессии и evidence artifacts.
+- После перезапуска выполнение продолжается с границы node, а не с начала workflow.
+- Завершённые nodes не запускаются повторно; node, находившийся в работе во время сбоя, запускается заново.
+- Resume выполняется явно, а не автоматически.
+- Исполнение node имеет семантику **at-least-once**, а не exactly-once. Если node успел произвести внешний side effect, но процесс завершился до checkpoint, этот side effect может повториться при resume.
+- `human_gate` сохраняет ожидание решения при восстановлении workflow.
+- Evidence bundle содержит результаты проверок, логи, patch и fingerprint; run record ссылается на актуальный evidence bundle.
+
+**Следствие для платформы:** любые узлы, взаимодействующие с GitHub, внешними API, deployment или другими системами с побочными эффектами, должны проектироваться как повторяемые/idempotent операции либо иметь механизм дедупликации. Нельзя считать checkpointing гарантией однократного выполнения.
+
+### 9.2. Claw Orchestrator: verifier не является sandbox
+
+Acceptance contract выполняется runtime и не формируется из результата агента. Это сильная сторона против self-grading. Но документация отдельно указывает, что команды проверок запускаются вне sandbox агента. Для запусков с sandboxed agents runtime использует минимальное окружение и фильтрует секретоподобные переменные, однако сам процесс проверки всё равно исполняет код из изменённого workspace на host стороне.
+
+**Следствие:** command/metric checks должны запускаться в отдельном изолированном verifier environment, если тестируемый код недоверенный. Минимизация переменных окружения снижает утечку секретов, но не обеспечивает файловую, kernel, network или resource isolation. Это блокирующий вопрос для security gate.
+
+Дополнительные проверки:
+- Защита тестов и конфигурации тестирования включена в механизм проверки, но нужно проверить покрытие языков и фактическую работу на нашем тестовом репозитории.
+- Contract задаётся caller-ом; agent-authored contract помечается self-assessed и не получает полноценный verified verdict.
+- `metric` сравнивает значения с base commit, но измерения могут быть шумными; benchmark должен иметь повторения/медиану и запас к шуму.
+- Screenshot check делает capture, но не выполняет pixel-level visual regression.
+
+### 9.3. Claw Orchestrator: сессии и sandbox
+
+Документация различает:
+- `read-only`, `workspace-write`, `danger-full-access`;
+- engine-native permission/sandbox modes;
+- ACP, где ограничения зависят от самого ACP агента, а read-only режим может быть недоступен;
+- worktree для отдельных сценариев/движков.
+
+Это означает, что sandbox нельзя считать унифицированным только потому, что параметр называется одинаково. Нужна матрица по engine × permission mode × filesystem × network × secrets × process lifecycle. Особенно важно проверять ACP engines отдельно: их tools выполняются внутри самого агента.
+
+### 9.4. OpenHands Agent Canvas: уточнённая модель
+
+Актуальная документация разделяет компоненты:
+- Agent Canvas — browser UI/control surface;
+- Software Agent SDK и Agent Server — agents, tools, conversations, workspaces и execution API;
+- Automation Server — schedules, webhooks, run history и dispatch;
+- Sandbox Server — отдельный community-supported sandbox/control plane;
+- Benchmarks — отдельная evaluation infrastructure.
+
+Agent Canvas может подключать локальный backend, Docker, VM, Modal или Cloud; внешние coding agents запускаются через ACP. ACP subprocess запускается backend-ом, а агент управляет собственными LLM/tools/execution.
+
+**Критические ограничения:**
+- Локальный запуск без sandbox даёт агенту доступ к filesystem хоста.
+- Docker backend ограничивает доступ каталогами и ресурсами, смонтированными в контейнер.
+- В официальном Docker setup daemon по умолчанию недоступен из контейнера; включение `--privileged` даёт широкие kernel privileges и заметно ослабляет изоляцию.
+- Self-hosted backend, доступный по сети, фактически предоставляет пользователю доступ к файловой системе, shell и сети машины, где работает агент. Его нельзя открывать без аутентификации, TLS/firewall и жёсткого ограничения workspace.
+- Agent Canvas — control surface и backend stack, но не доказательство наличия требуемой multi-judge adjudication policy.
+
+**Следствие:** OpenHands лучше рассматривать как платформу исполнения coding agents и управления workspace/conversation/automation, а не считать, что весь наш SDD → multi-judge → adjudication lifecycle уже реализован. Нужно отдельно исследовать Automation Server и возможности выражения зависимых workflow.
+
+### 9.5. Уточнённая сравнительная оценка
+
+| Проверяемое свойство | Claw Orchestrator | OpenHands Agent Canvas |
+|---|---|---|
+| Durable workflow с восстановлением | Подробно описан node-boundary resume | Компоненты Automation Server и Agent Server есть; семантику восстановления конкретного workflow ещё изучить |
+| Повторное выполнение side effects | Явно at-least-once; idempotency на стороне workflow | Требуется выяснить для automation runs |
+| Caller-defined acceptance checks | Подробно описаны contracts и evidence | Не подтверждено эквивалентное contract/evidence поведение |
+| Изоляция coding agent | Engine-specific sandbox/worktree; требуется аудит | Docker/VM backends; локальный режим небезопасен для недоверенного кода |
+| Изоляция verifier checks | Command checks вне agent sandbox — существенный риск | Требует выяснения, где и с какими правами выполняются проверки |
+| ACP | ACP engine и интеграции | ACP agents прямо поддерживаются Agent Canvas |
+| Multi-judge adjudication | Нужен PoC; council не равен автоматически независимым специализированным judges | Нужен PoC; наличие нескольких conversations не равно workflow adjudication |
+
+## 10. Уточнённые критерии блокирующего допуска
+
+До любого использования кандидата для недоверенного кода необходимо получить доказательства по всем пунктам:
+
+1. Агент не может читать файлы вне выделенного workspace, включая домашний каталог, SSH keys, токены и конфигурации других проектов.
+2. Агент не может получить доступ к Docker socket/host daemon, если это не отдельное явно одобренное исключение.
+3. Network egress ограничен и проверен; локальный API, metadata endpoints и приватные сети недоступны без явного allowlist.
+4. Secrets не попадают в prompt, environment, tool output, logs, workspace или verifier.
+5. Verifier выполняет тестируемый код в изолированной среде с отдельными credentials/без credentials.
+6. Прерывание процесса и resume не приводят к неконтролируемому повторению внешних действий.
+7. Нельзя подменить acceptance contract, test suite, baseline, judge inputs или evidence из workspace агента.
+8. Отдельные Judge roles получают независимые контексты/запуски; implementer не может редактировать их заключения.
+9. Human approval действительно блокирует дальнейший delivery, а не является только уведомлением.
+10. Run artifacts позволяют восстановить точные версии prompts, моделей, CLI, tools, contracts, repository SHA и результатов проверок.
+
+Непрохождение любого из пунктов 1–5 означает **No-Go для запуска на недоверенном коде** до устранения риска.
+
+## 11. Практический read-only аудит локального Claw
+
+Предыдущие диагностические данные доступны только как снимок на 2026-12-25; текущее состояние процесса и содержимое локального run store из GitHub недоступны. Следующие команды предназначены для запуска пользователем в его Ubuntu shell. Они только читают состояние и не запускают новые агенты, не изменяют репозитории и не возобновляют workflows.
+
+```bash
+# 1. Состояние процесса и версии
+clawo --version
+pgrep -af 'clawo serve' || true
+clawo config
+clawo engines
+clawo agents-list
+clawo rules-list
+clawo skills-list
+
+# 2. Список workflows и доступные поля
+clawo workflow list --json
+clawo runs --by workflow --limit 50 --json
+
+# 3. Подробности ранее известных smoke runs
+clawo workflow show wf-my1j5el7-77c5ab --json
+clawo workflow show wf-my1ju9v5-bc496b --json
+clawo verify wf-my1j5el7-77c5ab
+clawo verify wf-my1ju9v5-bc496b
+
+# 4. Сведения о текущем каталоге хранения (только метаданные)
+find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
+  \( -name 'spec.json' -o -name 'run.json' -o -name 'events.jsonl' -o -name 'bundle.json' \\) \\
+  -printf '%TY-%Tm-%Td %TH:%TM %s %p\\n' 2>/dev/null | sort
+```
+
+Если конкретная версия CLI не принимает `--json` у `workflow show`, выполнить `clawo workflow show --help` и повторить без флага. Не присылать содержимое токенов, секретов, приватных env или полные prompt logs с конфиденциальными данными. Для анализа достаточно JSON статусов, ошибок, node states, timestamps, engine/model names и verdict/evidence summaries с редактированными путями.
+
+**Локальный аудит не выполнен из этой сессии:** удалённый GitHub API не предоставляет доступ к пользовательскому процессу и `~/.claw-orchestrator`. Предыдущие результаты не подменяют текущую проверку.
+
+## 12. Обновлённый статус
+
+- **Claw Orchestrator:** сохраняет статус первого кандидата на аудит; выявлены два обязательных технических риска — host-side verifier execution и at-least-once side effects.
+- **OpenHands:** подтверждена более чёткая компонентная архитектура и ACP support; выявлены риски host filesystem при локальном запуске и ослабление изоляции при `--privileged`.
+- **Выбор платформы:** не сделан.
+- **Допуск к недоверенному коду:** ни один кандидат пока не прошёл блокирующие security checks.
+- **Следующий этап после read-only локального аудита:** единый controlled PoC в disposable repository с проверкой workspace isolation, verifier isolation, Judge independence, human gate и resume/idempotency.
