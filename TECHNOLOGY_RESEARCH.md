@@ -1,0 +1,234 @@
+# Technology & Solution Research
+
+**Статус:** Preliminary research  
+**Дата среза:** 2026-12-25  
+**Основание:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`  
+**Назначение:** зафиксировать проверяемые технологические варианты и пробелы до архитектурного выбора.
+
+> Это не архитектурное решение и не утверждение, что перечисленные продукты уже проверены в нашей среде. Публичная документация подтверждает заявленные возможности; runtime-совместимость, безопасность и соответствие требованиям должны подтверждаться отдельными экспериментами.
+
+## 1. Правила оценки
+
+### 1.1. Классы решений
+
+Не смешивать продукты разных уровней:
+
+1. **Agent orchestration platform/runtime** — готовая среда управления coding agents, сессиями, задачами и передачей результатов.
+2. **Durable workflow engine** — исполнение долгоживущих процессов, состояния, retries, паузы и восстановление; сам по себе не является coding-agent platform.
+3. **Coding agent / harness** — агент, который исследует и изменяет репозиторий.
+4. **Agent interoperability protocol** — протокол взаимодействия, а не оркестратор и не sandbox.
+5. **Execution isolation** — контейнеры, VM, worktrees и механизмы ограничения полномочий.
+6. **Evaluation / benchmark** — независимое измерение качества на фиксированных задачах.
+
+### 1.2. Критерии
+
+| Критерий | Что требуется проверить |
+|---|---|
+| Реальная оркестрация | Несколько ролей/агентов, последовательность, параллелизм, зависимости, передача контекста |
+| Долгие запуски | Сохранение состояния, retry/resume/cancel, поведение после перезапуска |
+| Coding-agent support | Работа с существующими CLI/ACP агентами и моделями, без привязки к одному поставщику |
+| Изоляция | Отдельная рабочая область, worktree/container/VM, отсутствие доступа к посторонним данным |
+| Проверяемость | Контракты приёмки, внешние проверки, защита от self-grading/tampering, evidence |
+| LLM-as-a-Judge | Отдельные роли и контексты, сохранение независимых заключений, adjudication |
+| Human approval | Паузы и безопасное возобновление после решения человека |
+| Security model | Права, сеть, файловая система, секреты, MCP/tool permissions, аудит действий |
+| Observability | История запусков, логи, стоимость, версии моделей/CLI, воспроизводимость |
+| Local-first / cost | Возможность локального запуска и отсутствие обязательной платной подписки |
+| Эксплуатация | Установка, зависимости, зрелость, документация, лицензия, активность и сложность сопровождения |
+
+Ни один критерий не считается пройденным только по README или наличию команды в CLI.
+
+## 2. Предварительный shortlist
+
+### 2.1. Claw Orchestrator — основной кандидат для углублённой проверки
+
+**Класс:** готовый runtime/orchestrator для coding-agent CLI.
+
+Публичная документация проекта заявляет:
+- единый runtime для разных coding-agent CLI, ACP-агентов и A2A-агентов;
+- persistent sessions, delegation, fan-out, council, swarm и workflow nodes;
+- durable workflows с checkpointing, retry, resume, timeout, cancel и human gate;
+- acceptance contracts, которые задаются вызывающей стороной, а не генерируются агентом;
+- независимое выполнение проверок, evidence bundles, diff policy и защиту тестов;
+- run ledger с моделью, токенами, стоимостью и версиями CLI;
+- CLI, MCP, ACP, A2A, HTTP API и TypeScript SDK.
+
+**Сопоставление с требованиями:**
+- Сильное предварительное соответствие FR-030..037 (оркестрация), FR-040..045 (рабочие области и контроль), FR-060..063 (внешние проверки), FR-090..095 (история и метрики).
+- Acceptance contracts и verifier выглядят особенно релевантными для проверяемости результата.
+- Наличие workflow nodes `agent`, `goal`, `fanout`, `council`, `verifier`, `human_gate` потенциально позволяет обойтись без разработки собственного универсального оркестратора.
+
+**Критические ограничения и риски:**
+- Документация прямо предупреждает: токен embedded server является полномочным credential, дающим возможность запускать команды от имени пользователя сервера. Экспонирование сервера за пределы loopback требует отдельного доверенного auth layer.
+- Coding-agent процессы запускаются от имени пользователя сервера; изоляция конкретного агента и verifier checks требует проверки отдельно. В документации описаны разные режимы sandbox и минимизация окружения для проверок, но это не заменяет проверку фактических границ безопасности.
+- Acceptance verifier не эквивалентен LLM-as-a-Judge. Командные проверки дают объективное evidence, но FR-051..057 требуют отдельных независимых Judge-ролей и adjudication.
+- Нельзя считать все engine wrappers рабочими из-за capabilities или таблицы совместимости; нужно проверять реальные версии, auth, запуск, permissions, streaming, cancellation и изоляцию.
+- Предыдущие локальные эксперименты показали установленный CLI и отдельные успешные запросы через OpenCode, но не подтверждают полноценный сквозной сценарий, безопасность или работу всех движков.
+
+**Текущий статус:**  
+- Installed ранее: `clawo` 8.15.1.  
+- Configured: нет подтверждённой полной конфигурации engines/agents; ранее factory defaults, список агентов пуст.  
+- Running: `clawo serve` был запущен на момент прошлой диагностики; текущее состояние неизвестно.  
+- Verified: отдельный запрос через OpenCode/GLM ранее успешен; workflow runs также фиксировали как completed/unverified, так и failed.  
+- Not verified: полноценный workflow, независимые Judges, security boundaries, crash recovery, human gate, engine matrix.
+
+**Предварительный вывод:** не исключать. Это наиболее близкий из найденных кандидатов к требованию готового coding-agent orchestration runtime. Нужен целевой runtime/security audit до архитектурного решения.
+
+Источники:
+- https://github.com/Enderfga/claw-orchestrator
+- https://github.com/Enderfga/claw-orchestrator/blob/main/skills/references/workflow.md
+- https://github.com/Enderfga/claw-orchestrator/blob/main/skills/references/verification.md
+- https://github.com/Enderfga/claw-orchestrator/blob/main/skills/references/getting-started.md
+
+### 2.2. OpenHands Agent Canvas / Software Agent SDK — альтернативный кандидат
+
+**Класс:** open-source coding-agent platform, agent server/SDK, automation and execution backends.
+
+Публичная документация описывает:
+- Agent Canvas как self-hosted control center;
+- Agent Server как backend для выполнения агентов, tools, conversations и workspaces;
+- Automation Server для расписаний и событийных запусков;
+- поддержку собственного OpenHands agent и сторонних coding agents через ACP;
+- локальные, Docker, VM и удалённые backends;
+- SDK с Python, TypeScript и REST API.
+
+**Сильные стороны:**
+- более широкий platform/control-center подход, чем одиночный coding CLI;
+- явное разделение UI, Agent Server, Automation Server и execution backends;
+- возможность использовать существующие coding agents;
+- есть self-hosted/open-source путь и документированная архитектура.
+
+**Ограничения для нашего случая:**
+- публичная документация не доказывает наличие требуемой специализированной multi-judge схемы с четырьмя независимыми ролями и adjudicator;
+- Agent Canvas не является сам по себе доказательством изоляции: локальный режим без sandbox даёт агенту доступ к файловой системе хоста; Docker/VM backend требует отдельной настройки и проверки;
+- Enterprise governance features нельзя автоматически считать доступными в бесплатном self-hosted варианте;
+- нужно отдельно выяснить, насколько платформа позволяет выразить весь требуемый workflow без написания собственного оркестратора.
+
+**Текущий статус:** Public documentation verified; локально не установлено и не проверено.
+
+**Предварительный вывод:** оставить в shortlist как альтернативу Claw, особенно если важнее цельная self-hosted платформа и управление разными backend. Проверить open-source границы, локальную установку, ACP agents, sandbox и custom workflow/Judge возможности.
+
+Источники:
+- https://docs.openhands.dev/overview/introduction
+- https://github.com/OpenHands/OpenHands
+- https://github.com/OpenHands/software-agent-sdk
+- https://github.com/OpenHands/OpenHands/blob/main/docs/architecture.md
+
+### 2.3. Temporal — возможный инфраструктурный workflow engine, не готовый coding-agent orchestrator
+
+**Класс:** durable execution platform.
+
+Документация описывает сохранение прогресса Workflow Execution, event history и восстановление после сбоев; также есть AI/agent patterns, включая ожидание решения человека.
+
+**Потенциальная ценность:** надёжное долговременное исполнение, retries, таймеры, сигналы и ожидание human approval.
+
+**Ограничение:** Temporal не предоставляет сам по себе coding-agent runtime, harness, multi-engine adapters или Judge system. Чтобы использовать его для всей платформы, пришлось бы написать значительный объём связующей workflow-логики. Это может противоречить принципу не создавать собственный оркестратор.
+
+**Предварительный вывод:** не рассматривать как основной вариант на текущем этапе. Вернуться к нему только если shortlisted agent platform не обеспечивает требуемую долговечность и это можно дополнить без реализации собственного оркестратора.
+
+Источник: https://docs.temporal.io/durable-execution
+
+### 2.4. LangGraph / LangSmith — не основной кандидат при текущих ограничениях
+
+**Класс:** framework/runtime для построения stateful agent workflows и связанная платформа.
+
+LangGraph предоставляет graph-based orchestration runtime, persistence/checkpointing, streaming и human-in-the-loop. LangSmith добавляет deployment/observability/evaluation.
+
+**Ограничение:** LangGraph позиционируется как низкоуровневый orchestration framework, где разработчик определяет граф, nodes и переходы. Для нашего проекта это означает самостоятельную реализацию существенной части orchestration logic. Сам по себе он не является готовой coding-agent platform с изоляцией репозиториев и готовым циклом разработки.
+
+**Предварительный вывод:** не включать в основной shortlist, пока требование «использовать готовую orchestration platform, не писать собственный оркестратор» остаётся неизменным. Может быть полезен как reference architecture, но не как автоматический выбор.
+
+Источник: https://docs.langchain.com/oss/python/langgraph/overview
+
+## 3. Протоколы и совместимость
+
+### Agent Client Protocol (ACP)
+
+ACP стандартизирует взаимодействие между coding agents и клиентами. Он полезен для уменьшения vendor lock-in и подключения разных coding agents к платформам, которые выступают ACP clients.
+
+ACP **не является**:
+- orchestration engine;
+- sandbox/security boundary;
+- гарантией поддержки resume/cancel всех возможностей конкретного агента;
+- системой Judge/evaluation.
+
+Важная деталь: документация протокола указывает, что remote-agent support развивается; базовый локальный сценарий использует JSON-RPC over stdio. Необходимо проверять реальные capability negotiation и session lifecycle конкретного агента.
+
+Источник: https://agentclientprotocol.com/get-started/introduction
+
+## 4. Benchmark и испытательная база
+
+### SWE-bench
+
+SWE-bench — набор реальных GitHub issues, где агент получает репозиторий и описание проблемы и должен подготовить patch. Экосистема содержит SWE-bench, Lite, Verified и другие варианты; evaluation harness использует контейнеризированное выполнение.
+
+**Потенциальное применение:**
+- сравнение Implementer/agent configurations на фиксированных задачах;
+- проверка воспроизводимости;
+- измерение pass rate и времени/стоимости;
+- регрессионные прогоны после изменения harness или orchestration configuration.
+
+**Ограничения:**
+- benchmark оценивает решение issue, но не покрывает весь наш процесс SDD, multi-judge, adjudication, approval и security governance;
+- нужен отдельный набор сценариев для тестирования платформенного workflow;
+- результаты SWE-bench нельзя трактовать как доказательство качества всех этапов разработки.
+
+Источник: https://www.swebench.com/SWE-bench/
+
+## 5. Предварительная матрица соответствия
+
+Оценки ниже качественные и предварительные: «заявлено» означает, что функция описана в публичной документации, а не что она проверена в нашей среде.
+
+| Область | Claw Orchestrator | OpenHands | Temporal | LangGraph |
+|---|---|---|---|---|
+| Готовая coding-agent orchestration | Заявлено | Заявлено, требует проверки глубины | Нет | Требует построения |
+| Multi-engine / third-party agents | Заявлено | ACP и сторонние agents | Не профиль продукта | Через интеграции |
+| Durable workflow | Заявлено | Automation / server; глубину проверить | Сильная сторона | Checkpointing |
+| Изоляция исполнения | Режимы есть, аудит обязателен | Backends/sandbox, аудит обязателен | Сам не решает | Сам не решает |
+| Внешние acceptance checks | Заявлено, детально описано | Требует проверки | Нужно реализовать | Нужно реализовать |
+| LLM-as-a-Judge roles | Частично: council/judging modes; полный контракт не подтверждён | Требует проверки | Нужно реализовать | Нужно реализовать |
+| Human approval | Workflow human gate заявлен | Automation/governance; проверить | Сильные primitives | HITL primitives |
+| Audit / run history | Run ledger/evidence заявлены | Conversations/automation; глубину проверить | Event history | Checkpoint/tracing |
+| Требует собственного orchestration code | Потенциально мало | Неясно | Много для coding workflow | Много |
+
+## 6. Что пока нельзя утверждать
+
+1. Что Claw безопасно изолирует агента и проверки в текущей конфигурации.
+2. Что Claw обеспечивает полноценную независимость Specification, Architecture, Testing и Security Judges.
+3. Что OpenHands позволяет собрать полный требуемый workflow без существенного собственного orchestration code.
+4. Что любая из платформ будет стабильно работать с локальными моделями на доступном оборудовании.
+5. Что ACP обеспечивает одинаковый набор возможностей у всех подключённых агентов.
+6. Что успешный SWE-bench run доказывает корректность полного Agentic Engineering lifecycle.
+
+## 7. Следующая программа проверки
+
+### A. Claw Orchestrator — read-only audit и затем controlled smoke tests
+
+1. Изучить ранее созданные workflow runs через `workflow show` и `verify`, не изменяя репозитории.
+2. Проверить текущую конфигурацию и фактическую доступность engines.
+3. Отдельно проверить sandbox modes, permissions, network policy и доступ к host filesystem.
+4. Проверить минимальный workflow: спецификация → план → implementer → независимые проверки → human gate → финальное evidence.
+5. Проверить, что Judge-агенты имеют раздельные роли, контексты и не могут подменять evidence.
+6. Проверить resume/cancel/retry после искусственного сбоя на disposable repository.
+
+### B. OpenHands — feature and deployment audit
+
+1. Разделить OSS и Enterprise capabilities.
+2. Проверить Agent Canvas + Agent Server + Automation Server архитектуру и зависимости.
+3. Проверить ACP integration для OpenCode и доступных локальных coding agents.
+4. Проверить Docker/VM sandbox, файловые и сетевые ограничения.
+5. Выяснить, можно ли выразить Judge workflow и approval gates средствами платформы, не создавая свой orchestrator.
+
+### C. Сравнительный PoC
+
+Только после read-only аудита определить минимальные безопасные smoke tests, одинаковые для кандидатов. Использовать disposable/open-source repository, а не LB_Calc_Web. Сравнивать по одной спецификации и одному acceptance contract.
+
+## 8. Текущий результат фазы
+
+**Shortlist для дальнейшей проверки:**
+1. Claw Orchestrator — первый кандидат на углублённый аудит, не выбран окончательно.
+2. OpenHands — основной альтернативный кандидат.
+3. Temporal — только возможный вспомогательный durable workflow слой, не coding-agent orchestrator.
+4. LangGraph — reference/исключён из основного shortlist при текущем запрете на собственную orchestration implementation.
+
+**Архитектурное решение не принято.** Следующий этап — практическая проверка Claw и OpenHands по единому набору критериев безопасности, долговечности, независимого судейства и воспроизводимости.
