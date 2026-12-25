@@ -92,6 +92,8 @@ caller inputs + pinned contract
                  |                   |
                  +---------+---------+
                            |
+                    close (summary)
+                           |
                      terminal run
 ```
 
@@ -114,7 +116,8 @@ Node IDs below are stable identifiers for the first implementation. Every struct
 | `adjudication` | `agent` | Both judge reports, verifier verdict/evidence summary, caller contract identity, task spec | `adjudication.schema.json` | Read-only; may classify and reconcile findings, may not alter source, contract, tests, or judge reports |
 | `decision_router` | `router` | Structured adjudication result and verifier verdict | Routes only an accepted and verified result to approval; all other states fail closed | Declarative Claw conditions only |
 | `approval_gate` | `human_gate` | Complete evidence summary, diff identity, adjudication, risk statement | Explicit human approval/rejection recorded in run | Approval is required; rejection terminates without delivery |
-| `exception_gate` | `human_gate` | Failed/uncertain evidence and blocking findings | Human review/acknowledgement; no delivery path | Must not convert a failed or unverified run into an accepted result |
+| `exception_gate` | `human_gate` | Failed/uncertain evidence and blocking findings | Human review/acknowledgement; no delivery path | Must not convert a failed or unverified run into an accepted result; explicit `next: "close"` |
+| `close` | `agent` | Gate result, adjudication, verifier verdict and artifact references | Read-only terminal run summary with final status and unresolved limitations | Read-only; no tools or external side effects; last node in the workflow |
 
 ### 4.1 Specification node
 
@@ -196,7 +199,7 @@ The router sends a run to `approval_gate` only when:
 
 Every other state routes to `exception_gate`. This gate is for human review of a failed, incomplete, or disputed run; it is not an alternate route to delivery.
 
-Approval records authorization for a later, separately implemented delivery step. It does not merge, push, deploy, publish, or release anything in this MVP.
+Both gate nodes explicitly set `next: "close"`; `close` is the final node in the node list, so either branch terminates through the same read-only summary step. Approval records authorization for a later, separately implemented delivery step. It does not merge, push, deploy, publish, or release anything in this MVP.
 
 ## 5. Claw Orchestrator mapping
 
