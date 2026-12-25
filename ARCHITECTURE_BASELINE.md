@@ -73,6 +73,18 @@ These are workflow roles, not a requirement for eight different models or provid
 - In Claw, use separate `agent` nodes with role-specific prompts and inputs for the Judge roles. A `fanout` node distributes one shared prompt and therefore is not, by itself, an implementation of differentiated Specification / Code / Testing / Security Judges.
 - Set `permissionMode` explicitly on every Claw agent node. Claw's documented default for an `agent` node is `bypassPermissions`; this default is unacceptable for Judges and must never be relied upon implicitly. Judges must use a verified read-only mode.
 
+### 5.1. Operating assumptions for constrained models
+
+The initial workflow must use the model roster already selected for the project. Re-evaluating the roster or adding a model is not a standing workstream; a change requires evidence that an existing model cannot perform a required role after reasonable task decomposition, context preparation and configuration.
+
+- Treat models as potentially weak at coding and reasoning, inconsistent at following instructions, limited in context, rate-limited and intermittently unavailable.
+- Keep tasks narrow and bounded. Give each invocation only the relevant specification sections, acceptance criteria, changed files, repository conventions and verification evidence.
+- Keep canonical state outside model conversations. Agents receive the current version of required artifacts; they must not rely on hidden reasoning or complete conversation history being available across sessions or engine fallback.
+- Use deterministic tools as the primary authority for facts they can establish (builds, tests, static analysis, dependency and security scans). LLM Judges interpret requirements and evidence; they do not replace these checks.
+- A Judge may return insufficient evidence. Do not force a verdict when the supplied context or evidence is inadequate.
+- Separate Judge roles by task, prompt, input context, permissions and persisted report. Reusing the same model is allowed, but must not be described as model diversity or statistically independent expert consensus.
+- Prefer sequential execution when local compute or provider limits make parallel execution unreliable. Use Claw's native session, budget, retry and concurrency controls where applicable; do not build a parallel model/resource manager.
+
 ## 6. Implementation boundary
 
 Do not build:
