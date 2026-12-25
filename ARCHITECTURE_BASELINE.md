@@ -1,138 +1,150 @@
-# Architecture Baseline
+# Архитектурная основа
 
-**Status:** Proposed baseline  
-**Version:** 0.1  
-**Date:** 2026-12-25  
-**Inputs:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`, `TECHNOLOGY_RESEARCH.md`
+**Статус:** Предлагаемая архитектурная основа  
+**Версия:** 0.1  
+**Дата:** 25.12.2026  
+**Исходные документы:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`, `TECHNOLOGY_RESEARCH.md`
 
-This document records the initial architecture direction. It is not a claim that every component is already installed, configured, or security-verified.
+Документ фиксирует первоначальное архитектурное направление. Он не утверждает, что все компоненты уже установлены, настроены или проверены с точки зрения безопасности.
 
-## 1. Architecture decision
+## 1. Архитектурное решение
 
-Use **Claw Orchestrator as the primary workflow runtime** for the first implementation increment.
+Для первого этапа реализации использовать **Claw Orchestrator в качестве основной среды выполнения процессов**.
 
-Claw is selected as the initial orchestration foundation because it already provides workflow execution, agent fan-out/council patterns, durable run records, node-boundary resume, caller-supplied acceptance contracts, evidence bundles, and human-gate primitives. The platform must configure and compose these capabilities rather than reimplement an orchestration engine.
+Claw выбран как первоначальная основа оркестрации, поскольку уже предоставляет выполнение workflow, шаблоны fan-out/council для агентов, сохраняемые записи запусков, возобновление с границ узлов, контракты приёмки от вызывающей стороны, наборы свидетельств и механизмы человеческого подтверждения. Платформа должна настраивать и объединять эти возможности, а не разрабатывать собственный движок оркестрации.
 
-This is a conditional architecture decision: Claw remains subject to the execution-isolation and reliability gates in section 7. If those gates cannot be met without replacing Claw's core runtime, reassess the decision rather than building a parallel orchestrator.
+Решение условное: Claw должен пройти проверки изоляции исполнения и надёжности, перечисленные в разделе 7. Если выполнить эти условия без замены основного runtime Claw невозможно, решение следует пересмотреть, а не создавать параллельный оркестратор.
 
-## 2. Component responsibilities
+## 2. Ответственность компонентов
 
-| Component | Responsibility | Build or reuse |
+| Компонент | Ответственность | Подход |
 |---|---|---|
-| Claw Orchestrator | Workflow state, agent dispatch, retries/resume, gates, run ledger | Reuse |
-| Coding agents / model CLIs | Specification assistance, implementation, review and analysis | Reuse; configure per role |
-| Execution harness | Isolated checkout/worktree, process/resource limits, filesystem and network policy | Reuse existing container/VM technology; add only thin integration |
-| Acceptance verifier | Execute caller-defined checks and collect machine-readable evidence | Reuse Claw contracts where safe; isolate execution |
-| Judge layer | Independent specification, architecture/code, testing and security assessments | Configure separate roles and contexts; no custom LLM runtime |
-| Adjudicator | Resolve conflicting judge findings and decide pass/revise/escalate | Workflow policy plus human gate |
-| Git provider | Source revision, branches, patches and controlled delivery | Reuse Git/GitHub integration |
-| Artifact/evaluation store | Specs, plans, prompts/config versions, diffs, judge reports, check logs and metrics | Start with Claw run artifacts plus versioned repository artifacts; add storage only when needed |
+| Claw Orchestrator | Состояние workflow, запуск агентов, повторы/возобновление, контрольные этапы, журнал запусков | Использовать существующий |
+| Coding agents / CLI моделей | Помощь в подготовке спецификации, реализации, ревью и анализе | Использовать существующие; настраивать роли |
+| Среда изолированного исполнения (execution harness) | Изолированный checkout/worktree, ограничения процессов и ресурсов, файловая и сетевая политика | Использовать существующую технологию контейнеров/VM; добавлять только тонкую интеграцию |
+| Верификатор приёмки | Выполнение проверок, заданных вызывающей стороной, и сбор машиночитаемых свидетельств | Использовать контракты Claw там, где это безопасно; изолировать исполнение |
+| Слой Judge | Независимая оценка спецификации, архитектуры/кода, тестирования и безопасности | Настроить отдельные роли и контексты; не создавать собственный LLM-runtime |
+| Арбитр (Adjudicator) | Разрешение противоречий между заключениями Judge и решение: принять/доработать/отклонить/передать человеку | Политика workflow и человеческий контрольный этап |
+| Git-провайдер | Ревизии исходного кода, ветки, патчи и контролируемая доставка | Использовать существующую интеграцию Git/GitHub |
+| Хранилище артефактов и оценки | Спецификации, планы, версии инструкций/конфигурации, diff, отчёты Judge, журналы проверок и метрики | Начать с артефактов Claw и версионируемых файлов репозитория; отдельное хранилище добавлять только при необходимости |
 
-## 3. Functional workflow
+## 3. Функциональный процесс
 
-The first target workflow is:
+Целевой процесс первого этапа:
 
-1. **Intake and specification:** turn an issue/task into a structured specification with scope, constraints and acceptance criteria.
-2. **Planning:** inspect the target repository and create a dependency-aware implementation plan.
-3. **Implementation:** assign bounded tasks to a coding agent in an isolated worktree.
-4. **Independent judging:** run separate specification, code/architecture, testing and security judge roles against the specification, diff and relevant repository context. Judges must not share the implementer's private reasoning or be able to modify one another's reports.
-5. **Adjudication:** consolidate findings; distinguish confirmed defects, disagreements and insufficient evidence. Reject or request repair when required criteria fail; escalate policy-defined risks to a human.
-6. **Quality/security gates:** run repository tests and configured static/security checks in a separate verifier environment.
-7. **Approval and delivery:** require explicit approval for protected actions; only then prepare or deliver the accepted change.
-8. **Evaluation:** persist run configuration, source revision, artifacts, outcomes, duration, retries and resource/cost metrics.
+1. **Приём задачи и спецификация:** преобразовать issue/задачу в структурированную спецификацию с границами работ, ограничениями и критериями приёмки.
+2. **Планирование:** исследовать целевой репозиторий и составить план реализации с учётом зависимостей.
+3. **Реализация:** поручить ограниченные задачи coding-агенту в изолированном worktree.
+4. **Независимая оценка:** запустить отдельные Judge-роли по спецификации, архитектуре/коду, тестированию и безопасности на основании спецификации, diff и релевантного контекста репозитория. Judge не должны получать приватные рассуждения исполнителя или иметь возможность менять отчёты друг друга.
+5. **Арбитраж:** объединить замечания, различить подтверждённые дефекты, разногласия и недостаточность свидетельств. Отклонить результат или запросить исправление при невыполнении обязательных критериев; риски, определённые политикой, передать человеку.
+6. **Контроль качества и безопасности:** запускать тесты репозитория и настроенные проверки качества/безопасности в отдельной среде верификатора.
+7. **Одобрение и доставка:** требовать явного одобрения для защищённых операций; только после него готовить или доставлять принятое изменение.
+8. **Оценка:** сохранять конфигурацию запуска, ревизию исходного кода, артефакты, результаты, длительность, повторы и метрики ресурсов/стоимости.
 
-## 4. Initial deployment shape
+## 4. Первоначальная схема развёртывания
 
-Use a **control-plane / execution-plane separation**:
+Использовать разделение на **плоскость управления и плоскость исполнения**:
 
-- Control plane: Claw server and workflow metadata.
-- Execution plane: disposable per-run workspace and isolated verifier environment.
-- Repository source is mounted or checked out only into the run workspace.
-- Credentials are not mounted into agent/verifier workspaces by default. Git write credentials are introduced only in the delivery step after approval.
-- The Claw server must not expose its command-execution API to untrusted networks. Bind to loopback or a protected private interface and enforce authentication/firewall policy.
-- Do not mount the host Docker socket into agent or verifier containers.
-- Do not use privileged containers as the default isolation boundary.
+- Плоскость управления: сервер Claw и метаданные workflow.
+- Плоскость исполнения: одноразовая рабочая область для каждого запуска и изолированная среда верификатора.
+- Исходный код репозитория монтируется или клонируется только в рабочую область конкретного запуска.
+- Учётные данные по умолчанию не монтируются в рабочие области агентов и верификатора. Полномочия на запись в Git предоставляются только на этапе доставки после одобрения.
+- API Claw, позволяющий выполнять команды, не должен быть доступен недоверенным сетям. Использовать loopback или защищённый частный интерфейс и обеспечить аутентификацию/сетевую фильтрацию.
+- Не монтировать сокет Docker хоста в контейнеры агентов или верификатора.
+- Не использовать привилегированные контейнеры в качестве стандартной границы изоляции.
 
-The exact container/VM technology is intentionally not fixed until the host runtime and isolation capabilities are verified. The existing workstation's Docker availability must not be assumed from the presence of the Docker CLI.
+Конкретная технология контейнеров/VM намеренно не выбрана до проверки среды хоста и доступных механизмов изоляции. Наличие Docker CLI не означает, что на рабочей станции доступен и корректно работает Docker runtime.
 
-## 5. Agent role model
+## 5. Модель ролей агентов
 
-Initial logical roles:
+Начальные логические роли:
 
-- **Specification Agent:** drafts and updates specification and acceptance criteria.
-- **Planner:** inspects repository structure and produces a task/dependency plan.
-- **Implementer:** changes code only within its assigned workspace and scope.
-- **Specification Judge:** checks implementation against requirements and acceptance criteria.
-- **Architecture & Code Judge:** evaluates correctness, design, maintainability and repository conventions.
-- **Testing Judge:** evaluates test changes, coverage of acceptance criteria and test quality.
-- **Security Judge:** evaluates changed code, dependencies, permissions and security implications.
-- **Adjudicator:** compares independent reports and selects accept / revise / reject / human review.
+- **Агент спецификации:** готовит и обновляет спецификацию и критерии приёмки.
+- **Планировщик:** исследует структуру репозитория и формирует план задач и зависимостей.
+- **Исполнитель (Implementer):** меняет код только в назначенной рабочей области и в рамках задачи.
+- **Judge спецификации:** проверяет реализацию на соответствие требованиям и критериям приёмки.
+- **Judge архитектуры и кода:** оценивает корректность, проектные решения, сопровождаемость и соглашения репозитория.
+- **Judge тестирования:** оценивает изменения тестов, покрытие критериев приёмки и качество тестирования.
+- **Judge безопасности:** оценивает изменённый код, зависимости, полномочия и последствия для безопасности.
+- **Арбитр (Adjudicator):** сопоставляет независимые отчёты и выбирает решение: принять / доработать / отклонить / передать на рассмотрение человеку.
 
-These are workflow roles, not a requirement for eight different models or providers. Independence is established through separate invocations, role-specific prompts, read-only access for judges, protected evidence and separation from implementer context. Model/provider diversity is a strengthening measure, not a substitute for these controls.
+Это роли процесса, а не требование использовать восемь разных моделей или провайдеров. Независимость обеспечивается отдельными вызовами, ролевыми инструкциями, доступом Judge только для чтения, защищёнными свидетельствами и отделением от контекста исполнителя. Разнообразие моделей/провайдеров может усилить проверку, но не заменяет эти меры.
 
-- In Claw, use separate `agent` nodes with role-specific prompts and inputs for the Judge roles. A `fanout` node distributes one shared prompt and therefore is not, by itself, an implementation of differentiated Specification / Code / Testing / Security Judges.
-- Set `permissionMode` explicitly on every Claw agent node. Claw's documented default for an `agent` node is `bypassPermissions`; this default is unacceptable for Judges and must never be relied upon implicitly. Judges must use a verified read-only mode.
+- В Claw для Judge-ролей использовать отдельные узлы `agent` с ролевыми инструкциями и входными данными. Узел `fanout` распределяет общий prompt и сам по себе не реализует раздельные роли Judge спецификации, кода, тестирования и безопасности.
+- Явно задавать `permissionMode` для каждого узла-агента Claw. Документированное значение по умолчанию для узла `agent` — `bypassPermissions`; оно неприемлемо для Judge и не должно использоваться неявно. Для Judge требуется проверенный режим только для чтения.
 
-## 6. Implementation boundary
+### 5.1. Рабочие предположения для моделей с ограниченными возможностями
 
-Do not build:
-- a custom workflow engine, scheduler, agent runtime or model router;
-- a replacement for Claw's run ledger, retry or resume mechanisms;
-- a second orchestration platform alongside Claw;
-- custom MCP servers when an existing connector or CLI is sufficient.
+В первоначальном процессе следует использовать уже выбранный для проекта набор моделей. Повторная оценка набора или добавление модели не являются постоянным направлением работ. Изменение допускается только при наличии свидетельств, что существующая модель не справляется с обязательной ролью после разумной декомпозиции задачи, подготовки контекста и настройки.
 
-Custom code is limited to:
-- workflow definitions and role prompts;
-- structured specification, plan, judge-report and adjudication schemas;
-- policy/configuration for acceptance and security gates;
-- thin adapters where existing tools cannot be composed directly;
-- evaluation and reporting logic not provided by the selected components.
+- Считать, что модели могут слабо справляться с программированием и рассуждением, непоследовательно выполнять инструкции, иметь ограниченный контекст, ограничения частоты запросов и периодическую недоступность.
+- Делить работу на узкие ограниченные задачи. Каждому вызову передавать только нужные разделы спецификации, критерии приёмки, изменённые файлы, соглашения репозитория и свидетельства проверок.
+- Хранить каноническое состояние вне диалогов с моделями. Агентам передавать актуальные версии необходимых артефактов; нельзя полагаться на скрытые рассуждения или доступность полной истории диалога между сессиями и при переключении движка.
+- Использовать детерминированные инструменты как основной источник фактов, которые можно проверить автоматически: сборки, тесты, статический анализ, проверки зависимостей и безопасности. Judge на основе LLM интерпретируют требования и свидетельства, но не заменяют эти проверки.
+- Judge может вернуть `insufficient_evidence` (недостаточно свидетельств). Нельзя принуждать его к вердикту, если контекста или свидетельств недостаточно.
+- Разделять Judge-роли по задаче, инструкции, входному контексту, полномочиям и сохраняемому отчёту. Повторное использование одной модели допустимо, но его нельзя называть разнообразием моделей или статистически независимым экспертным консенсусом.
+- При ограничениях локальных ресурсов или провайдера предпочитать последовательное исполнение. Использовать штатные механизмы Claw для сессий, бюджетов, повторов и конкурентности; не создавать параллельный менеджер моделей/ресурсов.
 
-## 7. Blocking conditions before untrusted-code execution
+## 6. Границы собственной разработки
 
-No run against an untrusted repository is allowed until all of these are demonstrated:
+Не разрабатывать:
+- собственный workflow-движок, планировщик, runtime агентов или маршрутизатор моделей;
+- замену журналу запусков, механизмам повторов или возобновления Claw;
+- вторую платформу оркестрации параллельно с Claw;
+- собственные MCP-серверы, если достаточно существующего коннектора или CLI.
 
-1. Agent cannot read host home directories, SSH material, unrelated projects or secrets.
-2. Agent cannot access host Docker/container daemon or host control sockets.
-3. Network egress is denied by default or restricted to an explicit allowlist; local/private metadata endpoints are not reachable.
-4. Verifier executes changed code in a separate disposable environment without agent credentials or host secrets.
-5. Acceptance contracts, test suite, judge inputs and evidence are protected from modification by the implementer.
-6. Judge roles are read-only and produce separately persisted reports.
-7. Human approval blocks delivery actions in the actual workflow.
-8. Run artifacts identify repository SHA, workflow/spec/contract versions, agent/model/tool versions and check results.
-9. Resume/retry behavior is understood; external side effects are idempotent or gated against duplicate execution.
+Собственный код ограничивается:
+- определениями workflow и ролевыми инструкциями;
+- схемами спецификации, плана, отчёта Judge и арбитража;
+- политиками/конфигурацией критериев приёмки и контрольных этапов безопасности;
+- тонкими адаптерами там, где существующие инструменты нельзя напрямую объединить;
+- логикой оценки и отчётности, которой нет в выбранных компонентах.
 
-Claw's own agent sandbox flags are not accepted as proof that verifier commands are isolated. A minimal environment is not equivalent to filesystem, process or network isolation. The verifier runs outside the agent sandbox; therefore its command checks must execute inside the separately isolated verifier environment, not directly on the host.
+## 7. Блокирующие условия до запуска недоверенного кода
 
-## 8. First implementation increment
+Запуск на недоверенном репозитории запрещён, пока не подтверждены все условия:
 
-Build one end-to-end, low-risk workflow on a disposable copy of a suitable public repository or benchmark task:
+1. Агент не может читать домашние каталоги хоста, SSH-материалы, посторонние проекты и секреты.
+2. Агент не имеет доступа к Docker/container daemon хоста и управляющим сокетам хоста.
+3. Исходящий сетевой доступ по умолчанию запрещён либо ограничен явным списком разрешённых адресов; локальные/частные metadata endpoint недоступны.
+4. Верификатор выполняет изменённый код в отдельной одноразовой среде без учётных данных агента и секретов хоста.
+5. Контракты приёмки, тестовый набор, входные данные Judge и свидетельства защищены от изменения исполнителем.
+6. Judge работают только для чтения и сохраняют отдельные отчёты.
+7. Человеческое одобрение блокирует действия доставки в фактическом workflow.
+8. Артефакты запуска содержат SHA репозитория, версии workflow/спецификации/контракта, версии агента/модели/инструментов и результаты проверок.
+9. Поведение возобновления/повторов изучено; внешние побочные эффекты идемпотентны либо защищены от повторного выполнения.
 
-- task → specification → plan → one implementation task;
-- separate read-only Specification and Code Judges;
-- caller-supplied acceptance contract;
-- isolated test execution;
-- adjudication result and explicit human approval before any delivery action;
-- persisted run artifacts and a repeatable run configuration.
+Флаги sandbox агента Claw не считаются доказательством изоляции команд верификатора. Минимальное окружение не равнозначно изоляции файловой системы, процессов или сети. Верификатор выполняется вне sandbox агента; следовательно, его команды должны запускаться в отдельно изолированной среде верификатора, а не непосредственно на хосте.
 
-Do not start by configuring every advertised Claw engine. Start with one locally available agent path, then add a second independent judge path only after the first path is reliable. Existing smoke runs establish only that one OpenCode/Qwen3 invocation returned text once; they do not establish stable agent operation or a safe execution environment.
+## 8. Первый этап реализации
 
-## 9. Deferred decisions
+Создать один сквозной процесс с низким риском на одноразовой копии подходящего открытого репозитория или benchmark-задаче:
 
-The following are intentionally not fixed yet:
-- exact sandbox implementation (container, VM or remote runner);
-- final Implementer and Judge model/provider roster;
-- artifact database/object store beyond initial run artifacts;
-- GitHub Actions/Jenkins integration details;
-- benchmark suite and quantitative evaluation thresholds;
-- multi-agent parallelism and resource scheduling.
+- задача → спецификация → план → одна задача реализации;
+- отдельные Judge спецификации и кода с доступом только для чтения;
+- контракт приёмки, переданный вызывающей стороной;
+- изолированный запуск тестов;
+- результат арбитража и явное одобрение человеком до любых действий доставки;
+- сохранённые артефакты запуска и воспроизводимая конфигурация.
 
-These decisions should be made only when the first workflow requires them and the available host/runtime has been inspected.
+Не начинать с настройки всех движков, перечисленных в Claw. Сначала использовать один локально доступный путь запуска агента, а второй независимый путь для Judge добавлять только после стабилизации первого. Имеющиеся smoke-тесты подтверждают лишь то, что один вызов OpenCode/Qwen3 однажды вернул текст; они не доказывают стабильную работу агента или безопасность среды исполнения.
 
-## 10. Decision status
+## 9. Решения, отложенные на будущее
 
-- Primary orchestration direction: **Claw Orchestrator — selected for initial implementation, conditional on security gates**.
-- OpenHands: **not part of the initial mandatory stack**; may be evaluated later as an execution backend if it materially improves isolation or agent compatibility.
-- Temporal and LangGraph: **not selected**; they would add another runtime or require implementing orchestration logic that Claw already supplies.
-- Custom orchestrator: **explicitly rejected**.
-- Untrusted repository execution: **No-Go until section 7 is verified**.
+Пока намеренно не фиксируются:
+- конкретная реализация sandbox (контейнер, VM или удалённый исполнитель);
+- окончательный набор моделей/провайдеров для исполнителя и Judge;
+- база данных/объектное хранилище артефактов сверх первоначальных артефактов запусков;
+- детали интеграции с GitHub Actions/Jenkins;
+- набор benchmark-задач и количественные пороги оценки;
+- параллельность нескольких агентов и планирование ресурсов.
+
+Принимать эти решения следует только тогда, когда их потребует первый процесс и после исследования доступной среды хоста/runtime.
+
+## 10. Статус решений
+
+- Основное направление оркестрации: **Claw Orchestrator — выбран для первого этапа реализации при условии прохождения проверок безопасности**.
+- OpenHands: **не входит в обязательный первоначальный стек**; позднее может быть рассмотрен как среда исполнения, если существенно улучшит изоляцию или совместимость агентов.
+- Temporal и LangGraph: **не выбраны**; они добавят ещё один runtime или потребуют реализовать логику оркестрации, которую уже предоставляет Claw.
+- Собственный оркестратор: **явно отклонён**.
+- Запуск недоверенного кода: **No-Go до подтверждения условий раздела 7**.
