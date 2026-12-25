@@ -1,372 +1,371 @@
-# MVP Workflow Specification — Claw Orchestrator
+# Спецификация первого сквозного процесса — Claw Orchestrator
 
-**Status:** Proposed  
-**Version:** 0.1  
-**Date:** 2026-12-25  
-**Runtime baseline:** Claw Orchestrator 8.15.1  
-**Depends on:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`, `ARCHITECTURE_BASELINE.md`, and the schemas in `contracts/`
+**Статус:** Предлагается к утверждению  
+**Версия:** 0.1  
+**Дата:** 25.12.2026  
+**Целевая версия среды выполнения:** Claw Orchestrator 8.15.1  
+**Связанные документы:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`, `ARCHITECTURE_BASELINE.md`, схемы в каталоге `contracts/`.
 
-This document specifies the first narrow end-to-end workflow. It is a design contract, not an assertion that the local Claw installation, agent engines, or execution harness are ready. The workflow must not be started against untrusted code until the blocking conditions in section 10 have been demonstrated.
+Документ описывает первый ограниченный сквозной инженерный процесс. Это проектное описание, а не утверждение о готовности локальной установки Claw, агентских движков или среды исполнения. Запуск на недоверенном коде запрещён, пока не выполнены блокирующие условия раздела 10.
 
-## 1. Purpose and MVP boundary
+## 1. Назначение и границы первой версии
 
-The MVP demonstrates one controlled engineering task against a disposable copy of a suitable public repository or benchmark task:
+Первая версия должна продемонстрировать выполнение одной контролируемой инженерной задачи на одноразовой копии подходящего открытого репозитория или воспроизводимой benchmark-задаче:
 
-1. caller supplies a task, repository revision, constraints, acceptance criteria, and acceptance contract;
-2. a Specification Agent produces a structured task specification;
-3. a Planner produces a bounded implementation plan;
-4. one Implementer performs one bounded change;
-5. the acceptance contract is run by an isolated verifier;
-6. separate read-only Specification and Architecture & Code Judges produce independent reports;
-7. an Adjudicator applies explicit decision rules;
-8. a human gate records approval or rejection of the result.
+1. вызывающая сторона передаёт задачу, точную ревизию репозитория, ограничения, критерии приёмки и контракт проверок;
+2. агент спецификации формирует структурированную спецификацию задачи;
+3. планировщик готовит ограниченный план реализации;
+4. один агент-исполнитель выполняет одно ограниченное изменение;
+5. независимый верификатор запускает контракт приёмки в изолированной среде;
+6. два отдельных Judge-агента — по соответствию спецификации и по архитектуре/качеству кода — формируют независимые отчёты только для чтения;
+7. арбитр применяет формальные правила принятия решения;
+8. человеческий контрольный этап фиксирует одобрение или отклонение результата.
 
-The MVP deliberately does **not** automate merge, push, deployment, or release. Human approval is the terminal authorization point; delivery integration is a later increment.
+Первая версия **не** выполняет слияние, отправку изменений, развёртывание или выпуск. Одобрение человеком — последняя точка авторизации; интеграция доставки будет отдельным последующим этапом.
 
-The MVP uses two Judge roles, as permitted by the architecture baseline. Testing and Security Judges remain required target-platform roles, but are deferred until the first path is reliable. Their absence must be recorded as a limitation, not represented as full four-role adjudication.
+В первой версии используются две Judge-роли, что соответствует архитектурной базе. Роли проверки тестирования и безопасности остаются обязательными для целевой платформы, но добавляются после стабилизации первого сквозного процесса. Их отсутствие должно явно фиксироваться как ограничение, а не выдаваться за полноценную оценку четырьмя ролями.
 
-## 2. Preconditions and caller-owned inputs
+## 2. Предварительные условия и входные данные вызывающей стороны
 
-A run may be created only when the caller provides and pins:
+Запуск разрешён только при наличии следующих зафиксированных входных данных:
 
-| Input | Required content | Authority |
+| Вход | Обязательное содержание | Источник полномочий |
 |---|---|---|
-| Task request | Objective, repository URL, base revision, in/out of scope | Caller |
-| Acceptance contract | At least one recognized deterministic check; protected from agent edits | Caller |
-| Execution profile | Disposable workspace and separately isolated verifier environment identifiers | Harness/operator |
-| Model/engine binding | An already selected and locally configured agent path | Operator configuration |
-| Policy version | Workflow, prompts, schemas and gate policy revisions | Platform |
-| Risk classification | Low-risk MVP task only | Caller/operator |
+| Постановка задачи | Цель, URL репозитория, базовая ревизия, границы работ | Вызывающая сторона |
+| Контракт приёмки | Хотя бы одна поддерживаемая детерминированная проверка; защита от изменения агентом | Вызывающая сторона |
+| Профиль исполнения | Идентификаторы одноразовой рабочей области и отдельно изолированной среды верификатора | Исполнительная среда / оператор |
+| Привязка движка и модели | Уже выбранный и настроенный локально способ запуска агента | Конфигурация оператора |
+| Версия политик | Версии процесса, инструкций, схем и правил контрольных этапов | Платформа |
+| Класс риска | Только задача с низким риском для первой версии | Вызывающая сторона / оператор |
 
-The caller-supplied acceptance contract is authoritative. Neither the Specification Agent nor the Implementer may create, weaken, replace, or amend it. An agent-authored contract is not an acceptable substitute.
+Контракт приёмки, переданный вызывающей стороной, является единственным авторитетным источником проверок. Ни агент спецификации, ни исполнитель не вправе создавать, ослаблять, заменять или изменять этот контракт. Контракт, созданный самим агентом, не является допустимой заменой.
 
-### 2.1 Repository selection
+### 2.1. Выбор репозитория
 
-Use a disposable clone/copy of a public benchmark repository or a reproducible benchmark task. Do not use `LB_Calc_Web` or another private/work project as a test target without separate explicit approval.
+Использовать одноразовый клон/копию открытого benchmark-репозитория или воспроизводимую benchmark-задачу. Не использовать `LB_Calc_Web` или другой частный/рабочий проект в качестве испытательной площадки без отдельного явного согласования.
 
-Record the exact repository commit before any agent runs. A moving branch name alone is insufficient.
+До запуска любого агента зафиксировать точный SHA коммита. Одного имени подвижной ветки недостаточно.
 
-### 2.2 No-Go behavior
+### 2.2. Поведение при невыполнении условий (No-Go)
 
-If any precondition is missing, the workflow is not started. In particular, Claw's Git worktree isolation is not evidence of OS, filesystem, process, network, or verifier isolation.
+Если отсутствует хотя бы одно предварительное условие, процесс не запускается. В частности, изоляция Git worktree в Claw не доказывает изоляцию операционной системы, файловой системы, процессов, сети или среды верификатора.
 
-Until section 10 passes, the only permitted work is read-only design/configuration validation on a synthetic fixture that contains no untrusted executable code. Do not run project build scripts, tests, package lifecycle scripts, or other repository-supplied commands on the host.
+До выполнения раздела 10 разрешены только чтение и проверка конфигурации на синтетическом примере, не содержащем недоверенного исполняемого кода. Запрещено запускать на хосте скрипты сборки проекта, тесты, сценарии жизненного цикла пакетного менеджера и любые другие команды, поставляемые вместе с проверяемым репозиторием.
 
-## 3. Workflow topology
-
-The logical sequence is:
+## 3. Последовательность процесса
 
 ```text
-caller inputs + pinned contract
-            |
-            v
-       specification
-            |
-            v
-           plan
-            |
-            v
-       implementation
-            |
-            v
-     isolated verifier
-            |
-            +------------------------------+
-            |                              |
-            v                              v
- specification judge              architecture/code judge
-            |                              |
-            +---------------+--------------+
-                            |
-                            v
-                       adjudication
-                            |
-                            v
-                     decision router
-                       /         \
-             accepted +         anything else
-             verified           (fail closed)
-                 |                   |
-                 v                   v
-           approval gate       exception gate
-                 |                   |
-                 +---------+---------+
-                           |
-                    close (summary)
-                           |
-                     terminal run
+входные данные + зафиксированный контракт
+                  |
+                  v
+          спецификация задачи
+                  |
+                  v
+                 план
+                  |
+                  v
+             реализация
+                  |
+                  v
+       изолированная проверка
+                  |
+           +------+------+
+           |             |
+           v             v
+     Judge спецификации  Judge архитектуры и кода
+           |             |
+           +------+------+
+                  |
+                  v
+              арбитраж
+                  |
+                  v
+          маршрутизация решения
+              /       \
+             /         \
+    принято и проверено  любой другой результат
+          |                    |
+          v                    v
+   одобрение человеком   разбор исключения
+          |                    |
+          +---------+----------+
+                    |
+               закрытие
+             (итоговый отчёт)
+                    |
+              завершение
 ```
 
-The two Judge nodes are separate `agent` nodes, not a `fanout` node. Claw fan-out distributes one shared prompt; it does not by itself implement differentiated role prompts, inputs, permissions, and reports.
+Два узла Judge — это два отдельных узла Claw типа `agent`, а не один узел `fanout`. Fan-out в Claw передаёт агентам общую задачу; сам по себе он не обеспечивает разные ролевые инструкции, входные данные, полномочия и отдельные отчёты.
 
-The workflow is sequential in the MVP. Parallel Judge execution may be considered later, after context limits, local resource pressure, and independent artifact handling are measured.
+В первой версии процесс последовательный. Параллельный запуск Judge можно рассмотреть позднее, после измерения ограничений контекста, нагрузки на локальные ресурсы и надёжности раздельного хранения результатов.
 
-## 4. Node contracts
+## 4. Контракты узлов процесса
 
-Node IDs below are stable identifiers for the first implementation. Every structured agent node must use its corresponding JSON Schema from `contracts/` or a separately versioned schema. Prompts must require a single JSON value matching the schema; free-form prose is not a substitute for structured output.
+Идентификаторы узлов ниже являются стабильными именами для первой реализации. Каждый узел агента со структурированным ответом должен использовать соответствующую JSON Schema из `contracts/` либо отдельно версионируемую схему. Инструкция агенту должна требовать один JSON-объект, соответствующий схеме; обычный текстовый ответ не заменяет структурированный результат.
 
-| Node ID | Claw kind | Inputs | Required output / effect | Permission and failure policy |
+| Идентификатор | Тип Claw | Входы | Обязательный результат / эффект | Политика доступа и ошибок |
 |---|---|---|---|---|
-| `specification` | `agent` | Caller task, pinned repo SHA, constraints, acceptance criteria | `task-spec.schema.json` | Read-only repository access; no shell/build/test; bounded retry only for malformed structured output |
-| `plan` | `agent` | Accepted task spec, repository inventory and relevant files | `implementation-plan.schema.json` | Read-only; no modifications; fail if plan references unknown AC IDs or exceeds scope |
-| `implementation` | `agent` | One selected plan task, relevant files, task spec, repository conventions | Patch in disposable workspace; output names changed files and summary | Workspace-write only inside disposable workspace; no credentials; no automatic retry after uncertain interruption |
-| `verify` | `verifier` | Caller-supplied acceptance contract; immutable test/check definitions | Claw evidence bundle and verifier verdict | Not an agent; commands execute only inside separately isolated verifier environment; fail closed |
-| `judge_specification` | `agent` | Task spec, acceptance criteria, base revision, diff, verifier evidence | `judge-report.schema.json`, role `specification` | Verified read-only mode; no shell/write tools; separate invocation and context |
-| `judge_code` | `agent` | Task spec, relevant architecture conventions, diff, verifier evidence | `judge-report.schema.json`, role `architecture_code` | Verified read-only mode; no shell/write tools; separate invocation and context |
-| `adjudication` | `agent` | Both judge reports, verifier verdict/evidence summary, caller contract identity, task spec | `adjudication.schema.json` | Read-only; may classify and reconcile findings, may not alter source, contract, tests, or judge reports |
-| `decision_router` | `router` | Structured adjudication result and verifier verdict | Routes only an accepted and verified result to approval; all other states fail closed | Declarative Claw conditions only |
-| `approval_gate` | `human_gate` | Complete evidence summary, diff identity, adjudication, risk statement | Explicit human approval/rejection recorded in run | Approval is required; explicit `next: "close"`; rejection terminates without delivery |
-| `exception_gate` | `human_gate` | Failed/uncertain evidence and blocking findings | Human review/acknowledgement; no delivery path | Must not convert a failed or unverified run into an accepted result; explicit `next: "close"` |
-| `close` | `agent` | Gate result, adjudication, verifier verdict and artifact references | Read-only terminal run summary with final status and unresolved limitations | Read-only; no tools or external side effects; last node in the workflow |
+| `specification` | `agent` | Задача от вызывающей стороны, SHA репозитория, ограничения, критерии приёмки | `task-spec.schema.json` | Только чтение репозитория; без shell/сборки/тестов; ограниченный повтор только при некорректном структурированном ответе |
+| `plan` | `agent` | Принятая спецификация, инвентаризация репозитория и релевантные файлы | `implementation-plan.schema.json` | Только чтение; без изменений; отказ, если план ссылается на неизвестные ID критериев или выходит за границы задачи |
+| `implementation` | `agent` | Одна выбранная задача плана, нужные файлы, спецификация, соглашения репозитория | Патч в одноразовой рабочей области; перечень изменённых файлов и сводка | Запись только в одноразовую рабочую область; без секретов; автоматические повторы после неопределённого прерывания запрещены |
+| `verify` | `verifier` | Неизменяемый контракт приёмки вызывающей стороны и определения проверок | Набор свидетельств Claw и вердикт верификатора | Это не агент; команды запускаются только в отдельно изолированной среде верификатора; при сомнении — отказ |
+| `judge_specification` | `agent` | Спецификация, критерии приёмки, базовая ревизия, diff, свидетельства проверок | `judge-report.schema.json`, роль `specification` | Подтверждённый режим только для чтения; без shell и инструментов записи; отдельный вызов и контекст |
+| `judge_code` | `agent` | Спецификация, релевантные архитектурные соглашения, diff, свидетельства проверок | `judge-report.schema.json`, роль `architecture_code` | Подтверждённый режим только для чтения; без shell и инструментов записи; отдельный вызов и контекст |
+| `adjudication` | `agent` | Оба отчёта Judge, вердикт/сводка верификатора, идентификатор контракта, спецификация | `adjudication.schema.json` | Только чтение; может классифицировать и сопоставлять выводы, но не изменять код, контракт, тесты или отчёты |
+| `decision_router` | `router` | Структурированное решение арбитра и вердикт верификатора | Только принятое и проверенное решение направляется на одобрение; остальные состояния закрываются по принципу fail-closed | Только декларативные условия Claw |
+| `approval_gate` | `human_gate` | Полная сводка свидетельств, идентификатор diff, решение арбитра, описание риска | Явная запись одобрения/отклонения человеком | Одобрение обязательно; явный переход `next: "close"`; отклонение не запускает доставку |
+| `exception_gate` | `human_gate` | Недостаточные/неопределённые свидетельства и блокирующие замечания | Рассмотрение/подтверждение человеком; пути доставки нет | Нельзя превращать провал или отсутствие верификации в принятие; явный переход `next: "close"` |
+| `close` | `agent` | Результат контрольного этапа, арбитраж, вердикт верификатора и ссылки на артефакты | Итоговая сводка только для чтения с финальным статусом и ограничениями | Только чтение; без инструментов и внешних побочных эффектов; последний узел процесса |
 
-### 4.1 Specification node
+### 4.1. Узел подготовки спецификации
 
-The caller's task and constraints are inputs, not instructions to be reinterpreted. The Specification Agent may clarify wording and structure, but it must not silently invent requirements, acceptance criteria, repository facts, or permissions.
+Постановка задачи и ограничения от вызывающей стороны являются входными данными, а не поводом переосмыслить требования. Агент спецификации может уточнять формулировки и структуру, но не должен незаметно придумывать требования, критерии приёмки, факты о репозитории или полномочия.
 
-The output must validate against `contracts/task-spec.schema.json`. The caller-supplied acceptance criteria remain traceable and may not be weakened. If essential information is missing or contradictory, the node must report that the task is blocked rather than fabricate an answer.
+Результат должен проходить проверку по `contracts/task-spec.schema.json`. Исходные критерии приёмки должны сохранять прослеживаемость и не могут быть ослаблены. Если информации недостаточно или требования противоречат друг другу, узел должен сообщить о блокировке задачи, а не выдумывать ответ.
 
-### 4.2 Planning node
+### 4.2. Узел планирования
 
-The Planner inspects only the pinned repository revision and relevant repository metadata. It returns a small plan containing one implementation task for the MVP. The plan must:
-- reference existing acceptance-criterion IDs;
-- list explicit dependencies;
-- name the expected files/areas where evidence supports them;
-- identify risks and unresolved assumptions;
-- avoid unrelated cleanup, refactoring, dependency upgrades, and broad redesign.
+Планировщик анализирует только зафиксированную ревизию репозитория и необходимые метаданные. Для первой версии он возвращает небольшой план ровно с одной задачей реализации. План должен:
+- ссылаться на существующие идентификаторы критериев приёмки;
+- явно указывать зависимости;
+- называть ожидаемые файлы/области только при наличии подтверждающих оснований;
+- отмечать риски и неразрешённые предположения;
+- исключать несвязанный рефакторинг, косметическую очистку, обновление зависимостей и масштабное перепроектирование.
 
-If the task cannot safely be reduced to one bounded implementation task, stop and revise the task scope before implementation.
+Если задачу нельзя безопасно свести к одному ограниченному изменению, реализация останавливается до пересмотра границ задачи.
 
-### 4.3 Implementation node
+### 4.3. Узел реализации
 
-The Implementer receives only the task spec, the selected plan task, relevant source context, and repository conventions needed for that task. It does not receive Judge prompts or private Judge context.
+Исполнитель получает только спецификацию, выбранную задачу плана, необходимые исходные материалы и соглашения репозитория. Он не получает инструкции Judge-агентов и их закрытый контекст.
 
-The Implementer may modify only the disposable run workspace and only within the approved scope. It must not modify the acceptance contract, protected tests, workflow definition, policy, Judge inputs, or evidence store.
+Исполнитель вправе менять только одноразовую рабочую область запуска и только в пределах утверждённой задачи. Запрещено менять контракт приёмки, защищённые тесты, описание процесса, политики, входные данные Judge и хранилище свидетельств.
 
-A retry is not assumed safe. Claw workflow nodes are at-least-once across interruption: an in-flight node can run again from its beginning after resume. Therefore the first implementation configuration uses no automatic retry. On interruption, inspect the workspace and diff before an operator decides whether to resume or start a clean run.
+Повторный запуск нельзя считать безопасным по умолчанию. После прерывания Claw повторно запускает незавершённый узел с начала; семантика исполнения — «как минимум один раз», а не «ровно один раз». Поэтому в первой конфигурации у реализации нет автоматического повтора. После прерывания оператор сначала проверяет рабочую область и diff и только затем решает, возобновлять ли запуск или начинать чистый.
 
-### 4.4 Verifier node
+### 4.4. Узел верификации
 
-The verifier runs the exact caller-supplied contract. The contract identity/hash and check definitions are pinned before implementation and stored with the run.
+Верификатор запускает в точности контракт, переданный вызывающей стороной. Идентификатор/хеш контракта и определения проверок фиксируются до реализации и сохраняются вместе с запуском.
 
-The verifier must:
-- execute checks only in the separately isolated verifier environment;
-- use no agent credentials, host secrets, Docker socket, or unrelated project mounts;
-- protect the contract and test definitions from the Implementer;
-- capture exit status, bounded logs, timeout, environment/profile identity and evidence references;
-- report missing/unsupported checks as insufficient evidence or failure, never as success.
+Верификатор обязан:
+- выполнять проверки только в отдельно изолированной среде;
+- не использовать учётные данные агентов, секреты хоста, Docker socket и посторонние монтирования проектов;
+- защищать контракт и определения тестов от изменений исполнителем;
+- сохранять коды завершения, ограниченные по размеру журналы, тайм-ауты, идентификатор профиля среды и ссылки на свидетельства;
+- трактовать отсутствующие или неподдерживаемые проверки как недостаточность свидетельств либо ошибку, но никогда как успех.
 
-A green result means only that the supplied checks passed against the checked revision. It does not prove that every requirement is satisfied.
+Положительный результат означает только, что переданные проверки прошли на проверяемой ревизии. Он не доказывает выполнение всех требований.
 
-### 4.5 Judge nodes
+### 4.5. Узлы Judge
 
-The Specification Judge and Architecture & Code Judge are separate Claw `agent` nodes. Each receives:
-- the pinned task specification and relevant acceptance criteria;
-- the exact evaluated repository revision/diff;
-- verifier evidence and check summary;
-- only the context required for its role.
+Judge по спецификации и Judge по архитектуре/коду — отдельные узлы Claw типа `agent`. Каждый получает:
+- зафиксированную спецификацию и релевантные критерии приёмки;
+- точную проверяемую ревизию репозитория и diff;
+- свидетельства верификатора и сводку проверок;
+- только контекст, необходимый для своей роли.
 
-Each writes its own immutable report. Judges must not see the Implementer's private conversation or each other's draft reasoning. Their reports are stored separately and bound to the same evaluated revision.
+Каждый Judge сохраняет собственный неизменяемый отчёт. Judge-агенты не должны видеть приватный диалог исполнителя или черновые рассуждения друг друга. Отчёты хранятся отдельно и привязываются к одной и той же проверяемой ревизии.
 
-The Judge must cite concrete evidence (file/path and line or check/evidence reference where available). It may return `insufficient_evidence`; it must not guess. A read-only label is not sufficient by itself: the chosen engine's actual filesystem, shell, tool and network restrictions must be verified before use. If the engine cannot enforce read-only behavior, the Judge must not be given access to the repository workspace.
+Judge обязан ссылаться на конкретные свидетельства: файл/путь и строку либо идентификатор проверки/свидетельства, если они доступны. Допустим вердикт `insufficient_evidence`; угадывать запрещено. Одной надписи «только чтение» недостаточно: до использования необходимо проверить реальные ограничения файловой системы, shell, инструментов и сети выбранного движка. Если движок не обеспечивает режим только для чтения, Judge нельзя предоставлять доступ к рабочей области репозитория.
 
-Using the same underlying model for both roles is allowed in the MVP, but it must not be described as model diversity or statistically independent consensus.
+Использование одной и той же базовой модели для обеих ролей в первой версии допустимо, но это нельзя называть разнообразием моделей или статистически независимым консенсусом.
 
-### 4.6 Adjudication node
+### 4.6. Узел арбитража
 
-The Adjudicator compares the two persisted Judge reports with the deterministic verifier result. It must not treat a majority vote as proof and must not override a failed verifier check.
+Арбитр сопоставляет два сохранённых отчёта Judge с детерминированным результатом верификатора. Голосование большинства не считается доказательством; провал проверки верификатора нельзя отменить решением арбитра.
 
-Decision policy:
+Политика принятия решения:
 
-| Condition | Permitted decision |
+| Условие | Допустимое решение |
 |---|---|
-| Required verifier checks pass; both Judges return `pass`; no blocking findings | `accept` |
-| A Judge identifies a repairable defect or criterion is not met | `revise` |
-| Confirmed critical scope/policy violation, protected artifact tampering, or unsafe change | `reject` |
-| Reports conflict materially, evidence is missing, or a required Judge did not complete | `human_review` |
+| Все обязательные проверки прошли; оба Judge вернули `pass`; блокирующих замечаний нет | `accept` |
+| Judge обнаружил исправимый дефект или критерий не выполнен | `revise` |
+| Подтверждено критическое нарушение границ/политик, изменение защищённых артефактов или небезопасное изменение | `reject` |
+| Отчёты существенно противоречат друг другу, свидетельств недостаточно или обязательный Judge не завершился | `human_review` |
 
-Additional hard rules:
-- A failed required verifier check can never produce `accept`.
-- Missing Judge output, invalid schema, wrong evaluated revision, or missing evidence cannot be treated as `pass`.
-- Conflicting reports do not get resolved by counting votes.
-- A decision of `accept` requires all required checks and both MVP Judge reports to be present and valid.
-- The Adjudicator cannot change the underlying Judge reports or verifier evidence.
+Дополнительные безусловные правила:
+- Провал любой обязательной проверки верификатора исключает решение `accept`.
+- Отсутствующий отчёт Judge, неверная схема, неправильная проверяемая ревизия или отсутствие свидетельств не могут трактоваться как `pass`.
+- Противоречия между отчётами не разрешаются подсчётом голосов.
+- Для `accept` должны присутствовать и быть корректны все обязательные проверки и оба отчёта Judge первой версии.
+- Арбитр не вправе менять исходные отчёты Judge или свидетельства верификатора.
 
-### 4.7 Human gates and terminal behavior
+### 4.7. Контрольные этапы человека и завершение
 
-The router sends a run to `approval_gate` only when:
-1. the Adjudicator's structured decision is `accept`; and
-2. the verifier node has produced the Claw `verified` verdict.
+Маршрутизатор направляет запуск в `approval_gate` только если:
+1. структурированное решение арбитра — `accept`;
+2. узел верификатора сформировал вердикт Claw `verified`.
 
-Every other state routes to `exception_gate`. This gate is for human review of a failed, incomplete, or disputed run; it is not an alternate route to delivery.
+Все остальные состояния направляются в `exception_gate`. Этот этап предназначен для рассмотрения неуспешного, неполного или спорного результата и не является альтернативным путём к доставке.
 
-Both gate nodes explicitly set `next: "close"`; `close` is the final node in the node list, so either branch terminates through the same read-only summary step. Approval records authorization for a later, separately implemented delivery step. It does not merge, push, deploy, publish, or release anything in this MVP.
+Оба контрольных узла явно задают `next: "close"`. Узел `close` является последним в списке, поэтому обе ветви завершаются общей итоговой сводкой только для чтения. Одобрение фиксирует разрешение на будущий, отдельно реализованный этап доставки. В первой версии оно не выполняет слияние, отправку, развёртывание, публикацию или выпуск.
 
-## 5. Claw Orchestrator mapping
+## 5. Отображение процесса на Claw Orchestrator
 
-The workflow uses only documented v8.15.1 primitives:
+Используются только документированные примитивы версии 8.15.1:
 
-- `agent` for one role-specific invocation and structured output;
-- `verifier` with `contract: "run"` for the caller-supplied run-level contract;
-- `router` with declarative conditions such as `structured_eq`, `verified`, and `and`;
-- `human_gate` for explicit approval;
-- node `retry`, `timeoutMs`, `onFailure`, and run-level `maxNodeVisits` for bounded lifecycle behavior;
-- `inputs` to make upstream node outputs explicit;
-- Claw's durable run record and evidence bundle for execution history.
+- `agent` — отдельный вызов агента с определённой ролью и структурированным результатом;
+- `verifier` с `contract: "run"` — проверка контракта уровня запуска, переданного вызывающей стороной;
+- `router` с декларативными условиями, например `structured_eq`, `verified` и `and`;
+- `human_gate` — явное человеческое одобрение;
+- параметры узла `retry`, `timeoutMs`, `onFailure` и общий `maxNodeVisits` — ограничение времени и повторов;
+- `inputs` — явное подключение результатов предыдущих узлов;
+- сохраняемая запись запуска и набор свидетельств Claw — история исполнения.
 
-Do not use `fanout` for the two specialized Judges in this MVP. Do not use `goal`, `autoloop`, `swarm`, or a custom scheduler: they add no necessary capability to this bounded path.
+Не использовать `fanout` для двух специализированных Judge в первой версии. Не использовать `goal`, `autoloop`, `swarm` или собственный планировщик: они не дают необходимой для этого ограниченного процесса функциональности.
 
-### 5.1 Permission configuration
+### 5.1. Настройка полномочий
 
-Every agent node must explicitly set its permission/sandbox configuration. Never rely on Claw's default `bypassPermissions`.
+Для каждого узла-агента необходимо явно задавать режим полномочий и песочницы. Нельзя полагаться на значение Claw по умолчанию `bypassPermissions`.
 
-Required intent by role:
+Требуемые границы доступа:
 
-| Role | Required access |
+| Роль | Требуемый доступ |
 |---|---|
-| Specification Agent | Read-only repository and task inputs |
-| Planner | Read-only repository and task inputs |
-| Implementer | Write access only to disposable workspace; no host access or secrets |
-| Specification Judge | Read-only access to immutable evaluated revision and evidence |
-| Code Judge | Read-only access to immutable evaluated revision and evidence |
-| Adjudicator | Read-only access to reports and evidence |
+| Агент спецификации | Только чтение репозитория и входных данных задачи |
+| Планировщик | Только чтение репозитория и входных данных задачи |
+| Исполнитель | Запись только в одноразовую рабочую область; без доступа к хосту и секретам |
+| Judge спецификации | Только чтение неизменяемой проверяемой ревизии и свидетельств |
+| Judge архитектуры/кода | Только чтение неизменяемой проверяемой ревизии и свидетельств |
+| Арбитр | Только чтение отчётов и свидетельств |
 
-The exact `permissionMode` and `sandboxMode` values are engine-specific. They must be selected only after the actual configured engine is tested. If a mode cannot enforce the required boundary, do not substitute a prompt instruction for a security control.
+Точные значения `permissionMode` и `sandboxMode` зависят от движка. Их выбирают только после проверки фактически настроенного движка. Если режим не обеспечивает нужную границу, нельзя заменять технический контроль инструкцией в prompt.
 
-### 5.2 Structured output and schemas
+### 5.2. Структурированные результаты и схемы
 
-Use:
-- `contracts/task-spec.schema.json` for `specification`;
-- `contracts/implementation-plan.schema.json` for `plan`;
-- `contracts/judge-report.schema.json` for both Judge nodes;
-- `contracts/adjudication.schema.json` for `adjudication`.
+Использовать:
+- `contracts/task-spec.schema.json` для узла `specification`;
+- `contracts/implementation-plan.schema.json` для узла `plan`;
+- `contracts/judge-report.schema.json` для обоих Judge;
+- `contracts/adjudication.schema.json` для узла `adjudication`.
 
-Claw's node-level `jsonSchema` validates the shape of one node's structured reply. It does not replace cross-artifact validation. A thin deterministic validation step is still required for:
-- task ID and repository revision consistency;
-- acceptance-criterion references;
-- Judge role and evaluated revision;
-- evidence reference existence;
-- adjudication references to the exact Judge reports;
-- contract identity and verifier evidence binding.
+Параметр `jsonSchema` узла Claw проверяет структуру ответа одного узла. Он не заменяет междокументную проверку. Отдельная детерминированная проверка должна подтвердить:
+- согласованность ID задачи и ревизии репозитория;
+- корректность ссылок на критерии приёмки;
+- роль Judge и проверяемую ревизию;
+- существование ссылок на свидетельства;
+- ссылки арбитража на точные отчёты Judge;
+- привязку контракта к свидетельствам верификатора.
 
-Do not assume these cross-document checks are automatically provided by Claw's JSON Schema handling.
+Нельзя предполагать, что Claw автоматически выполняет эти междокументные проверки при использовании JSON Schema.
 
-### 5.3 Retry and recovery policy
+### 5.3. Повторы и восстановление
 
-Claw's durable workflow execution resumes at node boundaries. Completed nodes are not repeated; an in-flight node is run again from the beginning. Node execution is at-least-once, not exactly-once.
+Сохраняемый процесс Claw возобновляется на границах узлов. Завершённые узлы не повторяются; незавершённый узел запускается заново с начала. Семантика исполнения — «как минимум один раз», а не «ровно один раз».
 
-MVP policy:
-- read-only structured agents: at most one bounded retry for transient/provider failure or invalid structured output, if no external side effect occurred;
-- Implementer: no automatic retry;
-- verifier: no automatic retry until the isolated verifier's repeatability and side-effect profile are tested;
-- human gates: remain parked until explicitly answered;
-- delivery side effects: absent from MVP.
+Политика первой версии:
+- агенты только для чтения со структурированным ответом: не более одного ограниченного повтора при временном сбое провайдера или некорректном формате, если внешних побочных эффектов не было;
+- исполнитель: без автоматического повтора;
+- верификатор: без автоматического повтора до проверки повторяемости изолированной среды и профиля побочных эффектов;
+- человеческие контрольные этапы: остаются в ожидании до явного ответа;
+- побочные эффекты доставки: в первой версии отсутствуют.
 
-On resume, compare the current workspace, repository revision, contract hash, node outputs and evidence before allowing a repeated implementation or verification step.
+Перед возобновлением необходимо сравнить текущую рабочую область, ревизию репозитория, хеш контракта, результаты узлов и свидетельства. Только после этого можно разрешать повторную реализацию или проверку.
 
-## 6. Artifact and provenance requirements
+## 6. Требования к артефактам и происхождению данных
 
-Every run must persist or reference:
+Для каждого запуска необходимо сохранять или однозначно связывать со следующими данными:
 
-- run ID and start/end timestamps;
-- task request and caller identity/approval record;
-- repository URL and exact base/evaluated commit SHAs;
-- task-spec, plan, Judge report and adjudication JSON;
-- schema versions and content hashes;
-- workflow definition and prompt versions/hashes;
-- engine, model, CLI/runtime and tool versions for each invocation;
-- permission/sandbox profile and verifier isolation profile identifiers;
-- acceptance contract identity/hash and exact check results;
-- diff/patch and changed-file list;
-- Judge evidence references and findings;
-- retries, interruptions, resumes, failures and human decisions.
+- ID запуска, время начала и завершения;
+- постановка задачи и запись об инициаторе/одобрении;
+- URL репозитория и точные SHA базовой и проверяемой ревизий;
+- JSON-файлы спецификации, плана, отчётов Judge и арбитража;
+- версии схем и хеши содержимого;
+- версия определения процесса и версии/хеши инструкций агентов;
+- движок, модель, версии CLI/среды исполнения и инструментов для каждого вызова;
+- идентификаторы профилей полномочий/песочницы и изоляции верификатора;
+- идентификатор/хеш контракта приёмки и точные результаты проверок;
+- diff/patch и перечень изменённых файлов;
+- ссылки на свидетельства и замечания Judge;
+- повторы, прерывания, возобновления, ошибки и решения человека.
 
-Do not persist secrets in prompts, workflow specs, run artifacts, evidence, logs, or repository workspaces.
+Запрещено сохранять секреты в инструкциях агентов, описаниях процессов, артефактах запуска, свидетельствах, журналах или рабочих областях репозитория.
 
-## 7. Failure handling
+## 7. Обработка отказов
 
-| Failure | Required behavior |
+| Сбой | Обязательное поведение |
 |---|---|
-| Specification/plan invalid or incomplete | Stop before implementation; return blocking questions/findings |
-| Plan exceeds scope or has unresolved critical dependency | Stop before implementation |
-| Agent engine unavailable or returns empty output | Bounded retry only for safe read-only nodes; otherwise fail with explicit reason |
-| Structured output invalid | Reject output; bounded retry for read-only nodes only |
-| Implementer modifies protected files | Reject run; preserve diff/evidence for inspection |
-| Verifier cannot start in approved isolation | No-Go; do not run checks on host |
-| Required check fails | No acceptance; route to exception review |
-| Judge missing/invalid/insufficient evidence | No acceptance; route to exception review |
-| Judges disagree materially | `human_review`; no majority shortcut |
-| Adjudicator output invalid | Fail closed; no approval gate |
-| Human rejects | Terminal rejected result; no delivery |
-| Runtime interruption | Explicit resume only after inspecting at-least-once side effects |
+| Спецификация или план некорректны/неполны | Остановиться до реализации; вернуть блокирующие вопросы/замечания |
+| План выходит за границы или имеет неразрешённую критическую зависимость | Остановиться до реализации |
+| Движок агента недоступен или вернул пустой ответ | Ограниченный повтор только для безопасных узлов чтения; иначе завершить с явной причиной |
+| Структурированный ответ не соответствует схеме | Отклонить ответ; ограниченный повтор только для узлов чтения |
+| Исполнитель изменил защищённые файлы | Отклонить запуск; сохранить diff/свидетельства для разбора |
+| Верификатор не может запуститься в утверждённой изоляции | No-Go; не запускать проверки на хосте |
+| Обязательная проверка завершилась ошибкой | Не принимать результат; направить на разбор исключения |
+| Judge отсутствует, отчёт некорректен или свидетельств недостаточно | Не принимать результат; направить на разбор исключения |
+| Judge существенно расходятся | `human_review`; без голосования большинством |
+| Результат арбитра некорректен | Fail-closed; не открывать этап одобрения |
+| Человек отклонил результат | Завершить со статусом «отклонено»; без доставки |
+| Среда исполнения прервана | Возобновлять только после проверки возможных повторных побочных эффектов |
 
-## 8. MVP acceptance criteria
+## 8. Критерии приёмки первой версии
 
-The first workflow implementation is accepted only when all of the following are demonstrated on a disposable public benchmark task:
+Реализация первого процесса принимается только после демонстрации всех условий на одноразовой открытой benchmark-задаче:
 
-1. Caller inputs and the acceptance contract are pinned before any agent execution.
-2. Specification and plan outputs validate against the repository schemas.
-3. The plan contains exactly one bounded implementation task and references valid acceptance criteria.
-4. The Implementer can change only the disposable workspace and cannot access host secrets or unrelated projects.
-5. The verifier runs the caller's unchanged contract in a separate disposable environment.
-6. Contract and protected tests cannot be modified by the Implementer to manufacture a pass.
-7. Specification and Code Judges run as separate invocations with verified read-only access.
-8. Both Judge reports reference the same evaluated revision and contain evidence.
-9. Adjudication follows the decision policy and cannot override a failed verifier.
-10. The router sends only an accepted and verified result to the approval gate.
-11. Human rejection prevents any delivery action; approval is durably recorded.
-12. Run artifacts are sufficient to reproduce and audit the result.
-13. An interrupted run is resumed without uncontrolled duplicate side effects.
+1. Входные данные и контракт приёмки зафиксированы до запуска агентов.
+2. Результаты спецификации и плана проходят проверку по схемам репозитория.
+3. План содержит ровно одну ограниченную задачу реализации и ссылается на корректные критерии приёмки.
+4. Исполнитель может менять только одноразовую рабочую область и не имеет доступа к секретам хоста или посторонним проектам.
+5. Верификатор запускает неизменённый контракт вызывающей стороны в отдельной одноразовой среде.
+6. Исполнитель не может изменить контракт и защищённые тесты, чтобы искусственно получить успешный результат.
+7. Judge спецификации и Judge кода запускаются отдельно, с подтверждённым доступом только для чтения.
+8. Оба отчёта Judge относятся к одной проверяемой ревизии и содержат свидетельства.
+9. Арбитраж соблюдает правила принятия решения и не может отменить провал верификатора.
+10. Маршрутизатор направляет на одобрение только принятый и проверенный результат.
+11. Отклонение человеком исключает любые действия доставки; одобрение сохраняется в журнале.
+12. Артефактов запуска достаточно для воспроизведения и аудита результата.
+13. Прерванный запуск возобновляется без неконтролируемого дублирования побочных эффектов.
 
-A successful workflow execution is not established by a Claw run reaching `completed`. Acceptance requires valid artifacts, a verified contract verdict, the required Judge reports, a valid adjudication, and the expected human-gate behavior.
+Успешное завершение запуска Claw со статусом `completed` само по себе не означает приёмку процесса. Необходимы корректные артефакты, подтверждённый вердикт контракта, обязательные отчёты Judge, корректное решение арбитра и ожидаемое поведение человеческого контрольного этапа.
 
-## 9. Deferred from MVP
+## 9. Что отложено после первой версии
 
-- Testing Judge and Security Judge nodes;
-- multiple Implementer tasks and dependency-aware parallel execution;
-- automatic repair loops;
-- fan-out/council and model/provider diversity;
-- GitHub PR creation, merge, push, deployment and release;
-- long-term artifact database/object storage;
-- quantitative benchmark thresholds and multi-run statistical evaluation;
-- broader repository/language support.
+- узлы Judge по тестированию и безопасности;
+- несколько задач реализации и параллельное исполнение с учётом зависимостей;
+- автоматические циклы исправления;
+- fan-out/council и разнообразие моделей/провайдеров;
+- создание GitHub PR, слияние, отправка изменений, развёртывание и выпуск;
+- долговременная база артефактов или объектное хранилище;
+- количественные пороги benchmark и статистическая оценка серии запусков;
+- расширение списка поддерживаемых репозиториев и языков.
 
-These are subsequent increments, not implicit requirements for the first proof.
+Это последующие этапы, а не скрытые требования к первой демонстрации.
 
-## 10. Security admission checklist — blocking
+## 10. Блокирующий перечень допуска по безопасности
 
-All items must be demonstrated with evidence before the workflow may execute untrusted repository code:
+До запуска недоверенного кода необходимо продемонстрировать и подтвердить свидетельствами выполнение каждого пункта:
 
-- [ ] Agent cannot read host home directories, SSH material, credentials, unrelated repositories or secrets.
-- [ ] Agent cannot access host Docker/container daemon or control sockets.
-- [ ] Network egress is denied by default or restricted to a tested allowlist; private/metadata endpoints are unreachable.
-- [ ] Verifier runs changed code in a separate disposable environment with no agent/host credentials.
-- [ ] Acceptance contract, tests, Judge inputs, workflow policy and evidence are protected from the Implementer.
-- [ ] Judge roles are actually read-only at the tool/filesystem boundary and persist separate reports.
-- [ ] Human approval blocks every delivery-capable action in the real workflow.
-- [ ] Run artifacts bind source SHA, workflow/schema/prompt/contract versions, agent/model/tool versions and check results.
-- [ ] Retry/resume behavior is tested; external side effects are idempotent or gated against duplication.
-- [ ] Resource limits and process termination behavior are tested.
+- [ ] Агент не может читать домашние каталоги хоста, SSH-материалы, учётные данные, посторонние репозитории и секреты.
+- [ ] Агент не имеет доступа к Docker/container daemon хоста и управляющим сокетам.
+- [ ] Исходящий сетевой доступ по умолчанию запрещён либо ограничен проверенным списком разрешённых адресов; доступ к внутренним и metadata endpoint невозможен.
+- [ ] Изменённый код запускается в отдельной одноразовой среде верификатора без учётных данных агента и хоста.
+- [ ] Контракт приёмки, тесты, входы Judge, политика процесса и хранилище свидетельств защищены от исполнителя.
+- [ ] Judge действительно ограничены режимом только для чтения на уровне инструментов/файловой системы и сохраняют отдельные отчёты.
+- [ ] Одобрение человека блокирует все действия доставки в реальном процессе.
+- [ ] Артефакты запуска связывают SHA исходного кода, версии процесса/схем/instructions/контракта, версии агента/модели/инструментов и результаты проверок.
+- [ ] Проверено поведение повторов и возобновления; внешние побочные эффекты идемпотентны или защищены от дублирования.
+- [ ] Проверены ограничения ресурсов и корректное завершение процессов.
 
-**Until every item is checked with reproducible evidence, execution against untrusted code remains No-Go.** A Claw worktree, a minimal environment, a prompt saying “do not modify”, or a reported read-only mode is not by itself sufficient proof.
+**Пока каждый пункт не подтверждён воспроизводимыми свидетельствами, запуск на недоверенном коде запрещён (No-Go).** Git worktree Claw, минимальное окружение, инструкция «ничего не менять» или заявленный режим только для чтения сами по себе не являются доказательством безопасности.
 
-## 11. Implementation sequence after this specification
+## 11. Последовательность реализации после утверждения спецификации
 
-1. Validate the four JSON Schema files and add deterministic cross-artifact validation.
-2. Define caller input and acceptance-contract packaging without embedding secrets.
-3. Verify the local Claw engine path using a synthetic, non-executable fixture; do not repeat broad model research.
-4. Inspect the host/container runtime and select the smallest existing isolation mechanism that satisfies section 10.
-5. Demonstrate agent and verifier isolation independently before connecting them into the workflow.
-6. Implement the declarative Claw workflow and role prompts.
-7. Run the first public benchmark task only after the security admission checklist is complete.
-8. Record failures and evidence; change the selected model/engine only if a concrete capability limit remains after task/context/configuration adjustments.
+1. Проверить четыре JSON Schema и добавить детерминированную межконтрактную валидацию.
+2. Определить формат входных данных вызывающей стороны и передачи контракта приёмки без включения секретов.
+3. Проверить уже выбранный локальный путь запуска Claw на синтетическом примере без исполняемого кода; не повторять широкий обзор моделей.
+4. Исследовать локальную среду исполнения и выбрать минимальный существующий механизм изоляции, удовлетворяющий разделу 10.
+5. Независимо продемонстрировать изоляцию агента и верификатора до объединения их в один процесс.
+6. Реализовать декларативный процесс Claw и инструкции ролевых агентов.
+7. Запустить первую открытую benchmark-задачу только после выполнения перечня допуска по безопасности.
+8. Сохранять ошибки и свидетельства; менять выбранную модель/движок только при наличии конкретного ограничения, которое не устраняется декомпозицией задачи, контекстом, конфигурацией или проверками.
 
-## 12. Runtime documentation basis
+## 12. Основание для привязки к версии среды исполнения
 
-This specification targets the Claw Orchestrator **v8.15.1** documentation, not the moving `main` branch. Relevant documented behavior includes:
-- declarative workflow node kinds and fields, structured outputs, routing conditions and durable node-boundary resume;
-- the default agent permission mode and the need to set permissions explicitly;
-- the distinction between worktree isolation and security isolation;
-- caller-supplied acceptance contracts and verifier evidence;
-- at-least-once node execution and possible repeated side effects after interruption.
+Спецификация ориентирована на документацию Claw Orchestrator **v8.15.1**, а не на изменяемую ветку `main`. Учтены следующие документированные особенности:
+- виды узлов и их поля, структурированные результаты, условия маршрутизации и возобновление на границах узлов;
+- режим полномочий агента по умолчанию и необходимость задавать его явно;
+- различие между изоляцией Git worktree и изоляцией безопасности;
+- контракт приёмки, передаваемый вызывающей стороной, и свидетельства верификатора;
+- исполнение «как минимум один раз» и возможность повторных побочных эффектов после прерывания.
 
-The runtime mapping must be rechecked against the installed 8.15.1 package before translating this design into an executable workflow JSON file.
+Перед преобразованием этой спецификации в исполняемый JSON-файл процесса необходимо повторно сверить все параметры с установленной версией 8.15.1.
