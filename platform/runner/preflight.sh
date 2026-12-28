@@ -79,9 +79,13 @@ podman run --rm \
     touch /tmp/preflight-tmpfs-write
     touch /workspace/.workspace-write-test
     rm /workspace/.workspace-write-test
-    if test -S /run/podman/podman.sock || test -S /var/run/docker.sock; then
-      echo "ОШИБКА: container socket доступен внутри контейнера" >&2
+    if test -S /run/podman/podman.sock || test -S /var/run/docker.sock || find /run /var/run -type s -print -quit | grep -q .; then
+      echo "ОШИБКА: управляющий socket доступен внутри контейнера" >&2
       exit 22
+    fi
+    if grep -Eq "^[^[:space:]]+[[:space:]]+00000000[[:space:]]" /proc/net/route; then
+      echo "ОШИБКА: обнаружен IPv4 default route при network=none" >&2
+      exit 23
     fi
     printf "container_profile=pass\n"
     printf "uid_gid=%s:%s\n" "$(id -u)" "$(id -g)"
