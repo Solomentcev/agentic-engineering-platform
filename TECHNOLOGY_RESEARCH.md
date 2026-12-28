@@ -162,7 +162,7 @@ ACP **не является**:
 
 SWE-bench — набор реальных GitHub issues, где агент получает репозиторий и описание проблемы и должен подготовить patch. Экосистема содержит SWE-bench, Lite, Verified и другие варианты; evaluation harness использует контейнеризированное выполнение.
 
-**Выбор для первого воспроизводимого испытания:** SWE-bench Lite. Первый фиксированный instance — `django__django-11179` из `django/django`, base commit `19fc6376ce67d01ca37a91ef2f55ef769f50513a`; manifest находится в `benchmarks/swe-bench-lite/django__django-11179/task.json`. Агент получает только problem statement и репозиторий на base commit. Gold patch, test patch, FAIL_TO_PASS и PASS_TO_PASS остаются evaluator-only. Задача выбрана как реальный внешний defect, а не тестовый проект; запуск запрещён до закрытия No-Go.
+**Выбор для первого воспроизводимого испытания:** SWE-bench Lite. Первый фиксированный instance — `django__django-11179` из `django/django`, dataset revision `b0dde1093fe417d83b7184254edf8199c1f0dff5`, base commit `19fc6376ce67d01ca37a91ef2f55ef769f50513a`; manifest находится в `benchmarks/swe-bench-lite/django__django-11179/task.json`. Агент получает только problem statement и репозиторий на base commit. Gold patch, test patch, FAIL_TO_PASS и PASS_TO_PASS остаются evaluator-only. Задача выбрана как реальный внешний defect, а не тестовый проект; запуск запрещён до закрытия No-Go.
 
 **Потенциальное применение:**
 - сравнение Implementer/agent configurations на фиксированных задачах;
