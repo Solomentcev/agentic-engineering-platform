@@ -10,6 +10,7 @@
 - Командные проверки запускаются через rootless Podman runner; read-only проверки выполняет Claw.
 - Skills загружаются launcher из platform/skills; отдельный оркестратор не создаётся.
 - Метрики запуска берутся из Claw run ledger; post-release дефекты, rollback и сопровождение записываются отдельно.
+- CI подтверждает компиляцию всех восьми JSON Schema и прохождение восьми unit/integration tests (run 91, commit `2de8406`).
 - Локальный runtime запуск, изоляция Codex/OpenCode и Podman на машине оператора пока не подтверждены. До закрытия No-Go из WORKFLOW_MVP_SPEC.md недоверенный код запускать нельзя.
 
 ## Структура
