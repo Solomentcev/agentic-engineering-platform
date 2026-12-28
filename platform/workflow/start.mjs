@@ -95,6 +95,8 @@ const repoPath = path.resolve(repository.path);
 try { if (!fs.statSync(repoPath).isDirectory()) die("repository.path не является каталогом"); } catch (error) { die("repository.path недоступен: " + error.message); }
 let head, remote;
 try {
+  const gitRoot = fs.realpathSync(git(repoPath, ["rev-parse", "--show-toplevel"]));
+  if (gitRoot !== fs.realpathSync(repoPath)) die("repository.path должен указывать на корень Git-репозитория");
   head = git(repoPath, ["rev-parse", "HEAD"]);
   remote = git(repoPath, ["remote", "get-url", "origin"]);
 } catch (error) { die("репозиторий не готов: " + error.message); }
@@ -222,7 +224,7 @@ const nodes = [
   { id: "exception_gate", kind: "human_gate",
     prompt: "Результат не прошёл полный маршрут: verifier не подтвердил контракт, отсутствует Judge, есть блокирующие замечания или Adjudicator не принял результат. Просмотри ошибки и свидетельства. Одобрение означает только ознакомление с исключением, не разрешение на доставку. Для отказа используй reject." }
 ];
-const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: "worktree", maxNodeVisits: 20, forum: true, nodes };
+const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: { mode: "worktree", link: [] }, maxNodeVisits: 20, forum: true, nodes };
 const runtimeContract = buildClawContract(contract, execution.image);
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
 let apiUrl;
