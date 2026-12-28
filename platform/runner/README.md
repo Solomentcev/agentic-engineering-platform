@@ -2,6 +2,24 @@
 
 ## Назначение
 
+## Базовый образ
+
+В Containerfile описана только базовая среда инструментов. Она не включает runtime конкретного приложения: Java/Spring, Node.js, Python, Go и другие зависимости добавляются в производный project-specific image.
+
+При сборке обязательно передавай BASE_IMAGE с immutable digest:
+
+```bash
+podman pull docker.io/library/debian:bookworm-slim
+podman image inspect docker.io/library/debian:bookworm-slim --format '{{.Digest}}'
+podman build \
+  --build-arg BASE_IMAGE='docker.io/library/debian:bookworm-slim@sha256:<base-digest>' \
+  -t agentic-runner-base:local \
+  -f platform/runner/Containerfile platform/runner
+```
+
+Далее собери производный образ с runtime и зависимостями конкретного целевого репозитория. Зафиксируй итоговый image digest, загрузи образ в локальный rootless Podman и используй именно итоговую ссылку с sha256 в acceptance contract. Не используй mutable tags в checks. Во время проверок pull отключён.
+
+
 Скрипт preflight.sh проверяет только базовый профиль локального rootless Podman, который должен использоваться в caller-owned acceptance contract:
 
 - Podman подтверждает rootless=true;
@@ -20,7 +38,7 @@
 bash platform/runner/preflight.sh registry.example/runner@sha256:<64-hex-digest> /path/to/target-worktree
 ```
 
-Образ должен быть заранее собран и загружен локально. Скрипт не выполняет pull и не принимает изменяемые теги. В образе должны присутствовать POSIX sh, touch и id.
+Образ должен быть заранее собран и загружен локально. Скрипт не выполняет pull и не принимает изменяемые теги. В образе должны присутствовать POSIX sh, touch и id. Базовый Containerfile платформы содержит только общие инструменты; runtime приложения добавляется в производном образе.
 
 ## Использование в acceptance contract
 
