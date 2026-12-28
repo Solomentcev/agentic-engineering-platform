@@ -26,7 +26,7 @@
 |---|---|---|
 | `requirements-engineering` | Specification Agent | Проверяет контракт, однозначность AC, связи AC↔CHECK и обязательные gates; блокирует неполные требования |
 | `repository-analysis-and-planning` | Planner | Прослеживает реальные call/data paths, связанные assertions, affected paths и строит проверяемый DAG |
-| `implementation-and-testing` | Implementer | Выполняет минимальное production-изменение в scope; проверяет совместимость, ошибки, транзакции и diff |
+| `production-code-implementation` | Implementer | Выполняет минимальное production-изменение в scope; проверяет совместимость, ошибки, транзакции и diff |
 | `test-engineering` | Test Engineer | Выбирает минимальный уровень теста, проектирует сильные assertions, изолирует данные и диагностирует сбои |
 | `specification-review` | Specification Judge | Строит трассу AC→code→assertion→verifier evidence |
 | `architecture-code-review` | Architecture & Code Judge | Проверяет фактические потоки данных/управления, ошибки, контракты, транзакции и конкуренцию |
@@ -48,7 +48,7 @@
 |---|---|---|
 | Specification Agent | requirements-engineering | — |
 | Planner | repository-analysis-and-planning | — |
-| Implementer | implementation-and-testing | backend-and-database-development; ci-cd-engineering; observability-engineering |
+| Implementer | production-code-implementation | backend-and-database-development; ci-cd-engineering; observability-engineering |
 | Test Engineer | test-engineering | — |
 | Specification Judge | specification-review | — |
 | Architecture & Code Judge | architecture-code-review | — |
