@@ -68,7 +68,32 @@
           "verification_details": {
             "type": "string"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "verification": {
+                  "const": "automated"
+                }
+              },
+              "required": [
+                "verification"
+              ]
+            },
+            "then": {
+              "required": [
+                "verification_details"
+              ],
+              "properties": {
+                "verification_details": {
+                  "type": "string",
+                  "pattern": "CHECK-[0-9]{3,}"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "checks": {
