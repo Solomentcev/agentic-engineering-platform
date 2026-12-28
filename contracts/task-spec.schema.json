@@ -17,7 +17,8 @@
     "risk_level",
     "human_approval_required",
     "quality_gates",
-    "blocking_questions"
+    "blocking_questions",
+    "specification_blocked"
   ],
   "properties": {
     "schema_version": {
@@ -211,6 +212,9 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "specification_blocked": {
+      "type": "boolean"
     }
   },
   "allOf": [
@@ -230,6 +234,69 @@
       },
       "then": {
         "properties": {
+          "human_approval_required": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "blocking_questions": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "blocking_questions"
+        ]
+      },
+      "then": {
+        "properties": {
+          "specification_blocked": {
+            "const": true
+          },
+          "human_approval_required": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "specification_blocked": {
+            "const": false
+          }
+        },
+        "required": [
+          "specification_blocked"
+        ]
+      },
+      "then": {
+        "properties": {
+          "blocking_questions": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "specification_blocked": {
+            "const": true
+          }
+        },
+        "required": [
+          "specification_blocked"
+        ]
+      },
+      "then": {
+        "properties": {
+          "blocking_questions": {
+            "minItems": 1
+          },
           "human_approval_required": {
             "const": true
           }
