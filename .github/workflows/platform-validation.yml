@@ -23,6 +23,8 @@ jobs:
         run: |
           node --check platform/workflow/start.mjs
           node --check platform/harness/run-check.mjs
+          node --check platform/evaluation/record-release.mjs
+          node --check platform/evaluation/report.mjs
       - name: Проверить JSON-контракты
         run: |
           node --input-type=module -e 'import fs from "node:fs"; for (const f of fs.readdirSync("contracts").filter(x => x.endsWith(".json"))) { JSON.parse(fs.readFileSync("contracts/" + f, "utf8")); console.log("OK " + f); }'
@@ -41,3 +43,9 @@ jobs:
           test -f platform/skills/security-review.md
           test -f platform/skills/adjudication.md
           grep -q 'verification_pre' platform/workflow/start.mjs
+      - name: Проверить оценку результатов
+        run: |
+          test -f contracts/release-outcome.schema.json
+          test -f platform/evaluation/README.md
+          grep -q 'review_latency_median_minutes' platform/evaluation/report.mjs
+          grep -q 'defect_escape_rate' platform/evaluation/report.mjs
