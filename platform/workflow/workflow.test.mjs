@@ -156,7 +156,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(nodes.find((node) => node.id === "test_engineering").continueConversation, true);
 
   const preRouter = nodes.find((node) => node.id === "pre_verification_router");
-  assert.equal(preRouter.routes[0].when.type, "verified");
+  assert.equal(preRouter.routes[0].when.type, "node_succeeded");
   assert.equal(preRouter.routes[0].to, "judge_specification");
   assert.equal(preRouter.default, "exception_gate");
 
@@ -167,6 +167,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(conditions.length, 19);
   const reviseConditions = decisionRouter.routes[1].when.all;
   assert.ok(reviseConditions.some((condition) => condition.type === "visits_lt" && condition.node === "implementation" && condition.n === 2));
+  assert.ok(reviseConditions.some((condition) => condition.type === "node_succeeded" && condition.node === "verification"));
   assert.ok(reviseConditions.some((condition) => condition.field === "decision" && condition.value === "revise"));
   assert.ok(reviseConditions.some((condition) => condition.field === "human_approval_required" && condition.value === false));
 });
