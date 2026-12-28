@@ -77,3 +77,15 @@ node platform/evaluation/record-release.mjs /absolute/path/to/release-outcome.js
 - [PROJECT_CHARTER.md](PROJECT_CHARTER.md)
 - [REQUIREMENTS.md](REQUIREMENTS.md)
 - [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md)
+
+## Настройки GitHub, которые ещё не включены
+
+На последней проверке GitHub API у репозитория была только ветка `main`, но `protected=false`. В текущем подключении нет административного действия для изменения branch protection. До принятия изменений в `main` нужно включить ruleset для `main`:
+
+- требовать Pull Request;
+- требовать успешный status check `static-validation`;
+- требовать актуальность ветки относительно `main`;
+- требовать разрешения review conversations;
+- запрещать force-push и удаление `main`.
+
+Количество обязательных approvals зависит от наличия второго участника; локальный human approval gate Claw не заменяет GitHub branch ruleset.
