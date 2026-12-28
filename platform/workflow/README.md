@@ -11,7 +11,7 @@ Workflow описан декларативно в workflow.json и исполн�
 3. planning — Repository Analyst & Planner исследует репозиторий и строит план.
 4. implementation — Implementer меняет production-код.
 5. test_engineering — Test Engineer проектирует и меняет тесты.
-6. verification_pre — запуск caller-owned acceptance contract до изменений; это baseline, ожидаемые FAIL_TO_PASS могут быть красными.
+6. verification_pre — запуск caller-owned acceptance contract после Implementer/Test Engineer и до Judge; это проверка текущего кандидата.
 7. Четыре независимых read-only Judge: Specification, Architecture & Code, Testing, Security.
 8. adjudication — Adjudicator сопоставляет четыре заключения и evidence.
 9. verification — финальный запуск того же acceptance contract после изменений; только он является итоговым quality gate.
@@ -79,7 +79,7 @@ Claw сохраняет run state, события и evidence bundle. Worktree w
 
 ## Контекст и Skills
 
-forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта и baseline evidence verification_pre; он не видит финальный verification, который выполняется после него. Failed checks на baseline не равны финальному отказу. decision_router пропускает accept только при verified финальном verification. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
+forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта и evidence verification_pre; он не видит финальный verification, который выполняется после него. Failed required checks запрещают accept, но могут привести к revise при исправимом дефекте и выполнении правил. decision_router пропускает accept только при verified финальном verification. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
 
 Claw 8.15.1 не загружает Skill-файлы AgentNode по файловому пути. Поэтому:
 - Specification Agent и Planner получают тексты своих универсальных Skills;
