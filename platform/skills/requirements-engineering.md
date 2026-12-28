@@ -30,7 +30,7 @@
 - изменение сборки/CI требует build и/или policy;
 - security/data/auth/migration/production изменения требуют соответствующих специализированных проверок и human approval по риску.
 
-Если обязательный для данного изменения gate отсутствует в caller contract, не создавай команду наугад: добавь точный вопрос в blocking_questions и выставь human_approval_required=true. Не допускай автоматического accept до добавления проверяемого gate или human review.
+Если обязательный для данного изменения gate отсутствует в caller contract, не создавай команду наугад: добавь точный вопрос в blocking_questions, выставь specification_blocked=true и human_approval_required=true. Если блокирующих вопросов нет, выставь specification_blocked=false и верни пустой blocking_questions. Не допускай автоматического accept до добавления проверяемого gate или human review.
 
 ## Критерии готовности
 
@@ -46,4 +46,4 @@
 
 ## Передача
 
-Верни только JSON по схеме, встроенной в узел specification: обязательно включи quality_gates и blocking_questions (пустой массив, если блокеров нет). Если blocking_questions не пуст, human_approval_required=true. План реализации — ответственность Planner.
+Верни только JSON по схеме, встроенной в узел specification: обязательно включи quality_gates и blocking_questions (пустой массив, если блокеров нет). Если blocking_questions не пуст, specification_blocked=true и human_approval_required=true; если пуст, specification_blocked=false. План реализации — ответственность Planner.
