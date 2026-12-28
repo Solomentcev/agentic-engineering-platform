@@ -83,6 +83,7 @@ const task = input.task;
 const repository = input.repository;
 const execution = input.execution;
 if (!task?.task_id || !task?.title || !task?.description) die("task: нужны task_id, title, description");
+if (!Array.isArray(task.scope?.in_scope) || task.scope.in_scope.length === 0 || !Array.isArray(task.scope?.out_of_scope)) die("task.scope должен содержать in_scope (непустой) и out_of_scope");
 if (!repository?.path || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
   die("repository: нужны path, url и точный 40-символьный revision");
 }
@@ -111,6 +112,7 @@ if (contract.protectTests === false) die("protectTests=false запрещён в
 if (contract.checkEnv && contract.checkEnv !== "minimal") die("checkEnv должен быть minimal");
 if (contract.fixOnFailureRounds && contract.fixOnFailureRounds !== 0) die("автоматический fixer отключён");
 if (!Array.isArray(contract.acceptance_criteria) || contract.acceptance_criteria.length === 0) die("контракт должен содержать acceptance_criteria[]");
+if (contract.acceptance_criteria.some((item) => !item.description || !["automated", "manual", "judge"].includes(item.verification))) die("каждый AC должен содержать description и verification: automated|manual|judge");
 const criterionIds = new Set(contract.acceptance_criteria.map((item) => item.id));
 if (criterionIds.size !== contract.acceptance_criteria.length || [...criterionIds].some((id) => !/^AC-[0-9]{3,}$/.test(id || ""))) die("AC должны иметь уникальные ID вида AC-001");
 if (!Array.isArray(contract.checks) || contract.checks.length === 0) die("в acceptance contract отсутствует checks[]");
@@ -136,7 +138,7 @@ const contextText = input.project_context_file
   : "Project Context не передан; исследуй только необходимые части репозитория.";
 const request = {
   task,
-  repository: { url: remote, revision: head },
+  repository: { url: remote, base_ref: head, revision: head },
   scope: task.scope || {},
   constraints: task.constraints || [],
   risk_level: task.risk_level || "low",
@@ -167,16 +169,16 @@ function judgePrompt(role, roleValue, focus) {
     focus,
     "Оцени фактический diff и исходный код. Не доверяй самоотчётам Implementer/Test Engineer.",
     "Для каждого применимого AC сформируй criteria_assessments. Для findings указывай точные file:line в evidence_refs; не выдумывай ev-ID.",
-    "Верни только JSON по JSON Schema. judge_role=" + roleValue + "; task_id=" + task.task_id + "; report_id=" + reportId + ".",
+    "Верни только JSON по JSON Schema: schema_version=1.0; judge_role=" + roleValue + "; task_id=" + task.task_id + "; evaluated_revision=" + head + "; report_id=" + reportId + ". Для finding используй допустимые severity/category схемы; findings=[] если дефектов нет.",
     requestText
   ].join("\n\n");
 }
 const nodes = [
   { id: "specification", kind: "agent", ...readOnly, timeoutMs: 1200000,
-    prompt: "Сформируй спецификацию по входу. Не добавляй требования от себя, сохрани исходные AC и ограничения. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
+    prompt: "Сформируй спецификацию по входу. Верни schema_version=1.0; repository.url и repository.base_ref должны совпадать с входом; acceptance_criteria копируй без изменения, включая verification и verification_details. Не добавляй требований. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
     jsonSchema: taskSchema },
   { id: "planning", kind: "agent", ...readOnly, inputs: ["specification"], timeoutMs: 1200000,
-    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Не изменяй файлы и не запускай команды. Один ограниченный implementer task; не выдумывай пути. Ссылайся только на AC спецификации. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
+    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Верни schema_version=1.0 и repository_revision ровно из входа. Создай одну задачу PLAN-001 с role=implementer, execution_order должен ссылаться на неё, acceptance_criteria — только существующие AC. Не изменяй файлы и не запускай команды. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
     jsonSchema: planSchema },
   { id: "implementation", kind: "agent", ...writable, inputs: ["specification", "planning"], timeoutMs: 2400000,
     prompt: "Реализуй только утверждённую задачу по спецификации и плану. Не меняй acceptance contract, политики платформы и защищённые тесты. Не запускай сборку/тесты на хосте. Не делай push, merge или deploy. Перечисли изменённые файлы и ограничения.\n\n" + skill("implementation-and-testing") + "\n\n" + requestText },
@@ -197,7 +199,7 @@ const nodes = [
     jsonSchema: judgeSchema },
   { id: "adjudication", kind: "agent", ...readOnly, inputs: ["judge_specification", "judge_code", "judge_testing", "judge_security", "verification_pre"],
     timeoutMs: 1200000, onFailure: "continue", jsonSchema: adjudicationSchema,
-    prompt: "Ты Adjudicator.\n\n" + skill("adjudication") + "\n\nСопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
+    prompt: "Ты Adjudicator. schema_version=1.0; task_id=" + task.task_id + "; evaluated_revision=" + head + ".\n\n" + skill("adjudication") + "\n\nСопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
