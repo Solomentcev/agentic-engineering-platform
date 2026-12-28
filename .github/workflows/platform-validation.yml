@@ -98,10 +98,15 @@ jobs:
             test -s "platform/skills/$skill.md"
           done
           test "$(find platform/skills -maxdepth 1 -type f -name '*.md' | wc -l)" -eq 15
-      - name: Запретить самописные исполняемые модули
+      - name: Проверить shell preflight и запретить самописные оркестраторы
         shell: bash
         run: |
+          set -euo pipefail
+          bash -n platform/runner/preflight.sh
+          for flag in "--pull=never" "--network=none" "--read-only" "--cap-drop=ALL" "--security-opt=no-new-privileges" "--userns=keep-id"; do
+            grep -F -- "$flag" platform/runner/preflight.sh >/dev/null
+          done
           if find . -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.py' \) -not -path './.git/*' | grep -q .; then
-            echo "В репозитории обнаружен исполняемый JS/Python-код; workflow должен оставаться декларативным."
+            echo "В репозитории обнаружен JS/Python-модуль; собственный оркестратор/валидатор не допускается."
             exit 1
           fi
