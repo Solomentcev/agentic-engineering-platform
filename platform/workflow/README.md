@@ -18,6 +18,10 @@ Workflow описан декларативно в workflow.json и исполн�
 10. decision_router — accept ведёт к approval gate; исправимый revise возвращает задачу в цикл максимум на два прохода.
 11. approval_gate или exception_gate — обязательное решение человека.
 
+## Наблюдение и steering через Dashboard
+
+WorkflowSpec включает Forum с `push: mentions`. Вкладка Runs показывает состояние узлов, ошибки, вердикт и evidence; Forum pane позволяет видеть сообщения и адресно направлять их участникам по именам узлов (`@implementation`, `@judge_security` и т. п.). Сообщения не меняют acceptance contract и не принимают решений вместо Judge/Adjudicator. Human gates подтверждаются только штатным `workflow_approve`.
+
 ## Запуск через Claw MCP
 
 Штатный инструмент Claw MCP — workflow_start. Его параметр spec должен содержать полный WorkflowSpec. Вызов не принимает cwd и contract отдельными параметрами: их нужно добавить в объект spec перед передачей.
