@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Из каталога `operator` локального checkout платформы:
+Из корня локального checkout платформы:
 
 ```bash
 cd operator
