@@ -33,7 +33,7 @@ Workflow описан декларативно в workflow.json и исполн�
 
 ### Контракт приёмки
 
-Контракт создаётся и фиксируется до запуска агентов. Для каждого automated AC в acceptance_criteria указывается CHECK-ID; check с тем же ID связывается с AC через criterion_ids. Поля acceptance_criteria, repository и criterion_ids — метаданные платформы для трассируемости; Claw 8.15.1 при нормализации использует contract.id, checks[].id, checks[].spec и checks[].required. Не рассчитывай, что Claw сам интерпретирует criterion_ids.
+Контракт создаётся и фиксируется до запуска агентов. Для каждого automated AC в acceptance_criteria указывается CHECK-ID; check с тем же ID связывается с AC через criterion_ids. Поля acceptance_criteria, repository, category и criterion_ids — метаданные платформы для трассируемости; Claw 8.15.1 при нормализации использует contract.id, checks[].id, checks[].spec и checks[].required. Не рассчитывай, что Claw сам интерпретирует category или criterion_ids. Specification Agent переносит category/required/check_id в task-spec.quality_gates.
 
 Claw не передаёт содержимое spec.contract в prompt агентам. Поэтому task_intake получает точную копию acceptance_contract в steer-сообщении; она должна совпадать с объектом spec.contract. Это ручная граница согласованности: при отсутствии копии или расхождении Specification Agent обязан остановиться.
 
