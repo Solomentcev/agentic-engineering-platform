@@ -32,6 +32,12 @@ jobs:
       - name: Проверить JSON-контракты
         run: |
           node --input-type=module -e 'import fs from "node:fs"; for (const f of fs.readdirSync("contracts").filter(x => x.endsWith(".json"))) { JSON.parse(fs.readFileSync("contracts/" + f, "utf8")); console.log("OK " + f); }'
+      - name: Компилировать JSON Schema
+        run: |
+          for schema in contracts/*.json; do
+            npx --yes ajv-cli@5.0.0 compile -s "$schema" --spec=draft2020 >/dev/null
+            echo "OK $schema"
+          done
       - name: Проверить обязательные связи в workflow
         run: |
           grep -q 'kind: "verifier"' platform/workflow/start.mjs
