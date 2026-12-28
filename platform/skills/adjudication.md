@@ -4,7 +4,7 @@
 
 ## Сверка входов
 
-1. Получи спецификацию, caller-owned acceptance contract copy, verification_pre и четыре Judge report. Важно: verification_pre — baseline до изменений; финальная проверка verification выполняется после Adjudicator и ему ещё недоступна.
+1. Получи спецификацию, caller-owned acceptance contract copy, verification_pre и четыре Judge report. Важно: verification_pre — acceptance-проверка текущего кандидата после Implementer/Test Engineer, но до Judge. Финальная verification повторяется после Judge/Adjudicator и ему ещё недоступна.
 2. Проверь одинаковые task_id и evaluated_revision во всех артефактах; revision должна совпадать с проверяемым diff.
 3. Проверь состав Judge: ровно specification, architecture_code, testing, security. Для каждого отчёта проверь report_id, роль, схему и наличие оценки каждого AC.
 4. Сверь evidence_refs с реальными evidence verifier. Несуществующая ссылка или ссылка на другую ревизию не подтверждает вывод.
@@ -12,7 +12,7 @@
 
 ## Решение
 
-- Failed acceptance CHECK в verification_pre сам по себе не запрещает accept: это baseline до реализации, ожидаемые FAIL_TO_PASS могут быть красными. Используй его для фиксации исходного состояния и обнаружения pre-existing failures. Отсутствие evidence, ошибка среды, несовпадение ревизии/контракта или признаки tampering требуют human_review.
+- Любой failed required CHECK в verification_pre запрещает accept, но может привести к revise, если дефект исправим, все четыре отчёта валидны, Security=pass, нет high/critical и human approval не требуется. Отсутствие evidence, ошибка среды, несовпадение ревизии/контракта или признаки tampering требуют human_review.
 - Отсутствующий required quality_gate в контракте или specification_blocked=true/непустой blocking_questions запрещает accept; это требует human_review.
 - Для изменений поведения required test gate должен быть verified; для исходного кода — применимые lint/SAST/secret_scan; для dependency manifests/lockfiles — dependency_scan; для build/CI — build/policy.
 - Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.
@@ -20,7 +20,7 @@
 - Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.
 - revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, specification_blocked=false, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
 - reject — результат выходит за scope или риск нельзя устранить допустимой правкой.
-- accept — все четыре Judge pass по каждому применимому AC, required quality_gates присутствуют, baseline evidence валидно, нет блокирующих findings/разногласий, evidence относится к одной ревизии, specification_blocked=false и human approval не требуется. Это только решение Judge/adjudication; окончательный accept невозможен до успешного финального verifier и approval_gate.
+- accept — каждый required CHECK verified в verification_pre, все четыре Judge pass по каждому применимому AC, required quality_gates присутствуют, нет блокирующих findings/разногласий, evidence относится к одной ревизии, specification_blocked=false и human approval не требуется. Это только решение Judge/adjudication; окончательный accept невозможен до успешного повторного финального verifier и approval_gate.
 - human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.
 
 ## Выход
