@@ -109,7 +109,7 @@ test("report собирает runtime outcomes, review latency и post-release �
     maintenance_hours: 1.5,
     maintenance_cost: 50,
     currency: "EUR"
-  }) + "\\n");
+  }) + "\n");
   const server = createServer((request, response) => {
     response.setHeader("content-type", "application/json");
     if (request.headers.authorization !== "Bearer test-token") {
