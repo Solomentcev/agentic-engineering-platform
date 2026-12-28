@@ -34,7 +34,7 @@
 
 | Skill | Применяется | Обязательный результат |
 |---|---|---|
-| requirements-engineering | Specification Agent | Task spec по схеме; исходные AC сохранены без изменений; все checks перенесены в quality_gates с категориями; незакрытые вопросы — в blocking_questions |
+| requirements-engineering | Specification Agent | Task spec по схеме; исходные AC сохранены без изменений; все checks перенесены в quality_gates с категориями; незакрытые вопросы — в blocking_questions, флаг — specification_blocked |
 | repository-analysis-and-planning | Repository Analyst & Planner | Проверенный план/DAG с реальными путями, зависимостями, AC-ID и рисками |
 | implementation-and-testing | Implementer, Test Engineer | Ограниченный diff; матрица AC → assertions/тесты; список непроверенного |
 | specification-review | Specification Judge | Отдельный Judge Report с оценкой каждого AC и evidence |
