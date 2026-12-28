@@ -30,7 +30,9 @@ Workflow описан декларативно в `workflow.json` и испол�
 
 В acceptance contract должны быть заданы проверяемые критерии и проверки. Нельзя поручать агенту самостоятельно создавать или менять контракт, по которому оценивается его работа. В контракте Claw использует `id` и `checks`; каждый check задаётся в нативном формате Claw (обёртка `{ "id": "...", "spec": {...}, "required": true }`). JSON Schema проекта требует, чтобы command/metric запускались только через rootless Podman, с отключённой сетью, read-only rootfs, сброшенными capabilities, no-new-privileges, ограничениями ресурсов, единственным mount `./:/workspace:rw` и образом по immutable SHA-256 digest.
 
-Начальный `task_intake` — human gate: передай описание задачи в комментарии к `workflow_approve`. Комментарий gate передаётся следующему агенту как steer; общий форум отключён, поэтому Judge не читают заключения друг друга. Для одобрения результата используй `workflow_approve` только на `approval_gate`; отказ или исключение не разрешают интеграцию.
+Начальный `task_intake` — human gate. После старта передай JSON-постановку через `workflow_steer({ runId, text })` (или `clawo workflow steer <run-id> "<JSON>"`), затем ответь на gate через `workflow_approve({ runId, approved: true })` (или `clawo workflow approve <run-id>`). Steer передаётся следующему агенту. Общий форум отключён, поэтому Judge не читают заключения друг друга. Для одобрения результата используй `workflow_approve` только на `approval_gate`; отказ или исключение не разрешают интеграцию.
+
+Инструмент `workflow_start` должен вызываться из доверенного operator MCP host. Не подключай Claw MCP ко всем агентам целевого репозитория: MCP предоставляет полномочия управления запусками и не является обычным read-only инструментом Judge.
 
 ## Проверки и изоляция
 
