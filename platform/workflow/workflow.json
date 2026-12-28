@@ -230,6 +230,60 @@
                 "node": "adjudication",
                 "field": "decision",
                 "value": "accept"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "human_approval_required",
+                "value": false
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_roles.0",
+                "value": "specification"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_roles.1",
+                "value": "architecture_code"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_roles.2",
+                "value": "testing"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_roles.3",
+                "value": "security"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_reports.0",
+                "value": "judge-specification"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_reports.1",
+                "value": "judge-architecture-code"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_reports.2",
+                "value": "judge-testing"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "judge_reports.3",
+                "value": "judge-security"
               }
             ]
           },
@@ -255,6 +309,28 @@
                 "type": "visits_lt",
                 "node": "implementation",
                 "n": 3
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_specification"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_code"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_testing"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_security"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "human_approval_required",
+                "value": false
               }
             ]
           },
