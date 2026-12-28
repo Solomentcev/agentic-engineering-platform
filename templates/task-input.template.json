@@ -1,0 +1,32 @@
+{
+  "task_id": "TASK-TEMPLATE",
+  "title": "Заменить на название инженерной задачи",
+  "description": "Опиши наблюдаемую проблему, ожидаемое поведение и контекст. Не вставляй секреты.",
+  "repository": {
+    "url": "https://github.com/OWNER/REPOSITORY",
+    "revision": "0000000000000000000000000000000000000000"
+  },
+  "scope": {
+    "in_scope": [
+      "Заменить на конкретные компоненты и поведение"
+    ],
+    "out_of_scope": [
+      "Явно перечислить, что менять нельзя"
+    ]
+  },
+  "constraints": [
+    "Не менять acceptance contract, CI/security gates и защищённые тесты"
+  ],
+  "assumptions": [],
+  "acceptance_contract_id": "CONTRACT-TEMPLATE",
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "description": "Заменить на однозначный наблюдаемый критерий приёмки",
+      "verification": "automated",
+      "verification_details": "CHECK-001"
+    }
+  ],
+  "risk_level": "low",
+  "human_approval_required": false
+}
