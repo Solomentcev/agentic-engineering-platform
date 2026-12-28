@@ -4,7 +4,7 @@
 
 `start.mjs` формирует `WorkflowSpec` Claw Orchestrator 8.15.1 и отправляет его в локальный `/workflow/new`. Оркестрация, состояние, узлы, маршрутизация, журналирование и восстановление остаются в Claw; отдельный оркестратор не создаётся.
 
-Последовательность: Specification Agent → Repository Analyst & Planner → Implementer → Test Engineer → четыре независимых Judge (Specification, Architecture & Code, Testing, Security) → Adjudicator → Verifier → Router → Human Gate.
+Последовательность: Specification Agent → Repository Analyst & Planner → Implementer → Test Engineer → предварительный Verifier → четыре независимых Judge (Specification, Architecture & Code, Testing, Security) → Adjudicator → финальный Verifier → Router → Human Gate.
 
 Записывающие роли используют движок с подтверждённым OS sandbox `workspace-write` (по умолчанию Codex). Read-only роли используют OpenCode в read-only режиме. Идентификаторы моделей не фиксируются: используются настройки установленных движков.
 
@@ -86,5 +86,7 @@ clawo workflow approve <run-id> reject
 ## Ограничения
 
 Git worktree Claw изолирует рабочую копию, но сам по себе не является OS sandbox. Записывающие агенты обязаны использовать поддерживаемый `workspace-write` sandbox. Команды проверок запускаются только через `platform/harness/run-check.mjs` в rootless Podman без сети и host secrets.
+
+Контракт приёмки выполняется дважды намеренно: предварительный Verifier перед Judge даёт арбитру фактические свидетельства; финальный Verifier повторяет тот же неизменяемый контракт после Judge/арбитража, поскольку Claw считает любой последующий agent-узел изменяющим рабочую область. Только финальный verified-вердикт может пройти Router.
 
 Одобрение в этом workflow — контрольная точка перед доставкой, а не автоматический push/merge/deploy. Claw сохраняет результат на локальной ветке `clawo/<run-id>`; перед интеграцией требуется отдельная человеческая проверка.
