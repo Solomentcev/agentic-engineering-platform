@@ -1,0 +1,23 @@
+{
+  "benchmark": "SWE-bench Lite",
+  "instance_id": "django__django-11179",
+  "repository": "https://github.com/django/django",
+  "base_commit": "19fc6376ce67d01ca37a91ef2f55ef769f50513a",
+  "version": "3.0",
+  "problem_statement": "delete() on instances of models without any dependencies doesn't clear PKs.\n\nDeleting any model with no dependencies does not update the primary key on the model instance. It should be set to None after .delete() is called. The report points to Django.db.models.deletion:276-281.",
+  "agent_visible_fields": [
+    "instance_id",
+    "repository",
+    "base_commit",
+    "version",
+    "problem_statement"
+  ],
+  "evaluator_only_fields": [
+    "patch",
+    "test_patch",
+    "FAIL_TO_PASS",
+    "PASS_TO_PASS"
+  ],
+  "gold_patch_included": false,
+  "test_patch_included": false
+}
