@@ -155,7 +155,7 @@
           }
         }
       },
-      "maxItems": 8
+      "maxItems": 10
     },
     "limitations": {
       "type": "array",
