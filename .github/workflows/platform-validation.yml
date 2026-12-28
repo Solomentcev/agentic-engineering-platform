@@ -140,6 +140,7 @@ jobs:
           set -euo pipefail
           bash -n platform/runner/preflight.sh
           bash -n operator/configure-claw.sh
+          bash -n operator/protect-main.sh
           grep -F 'defaults.engine' operator/configure-claw.sh >/dev/null
           grep -F 'opencode' operator/configure-claw.sh >/dev/null
           grep -F 'codex' operator/configure-claw.sh >/dev/null
