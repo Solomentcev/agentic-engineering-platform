@@ -197,6 +197,7 @@ const nodes = [
   { id: "test_engineering", kind: "agent", ...writable, inputs: ["specification", "planning", "implementation"], timeoutMs: 1800000,
     prompt: "Добавь/уточни тесты для AC, не ослабляя существующие проверки и не изменяя acceptance contract. Тесты должны быть детерминированными. Не запускай их на хосте. Укажи связь тестов с AC и пробелы покрытия.\n\n" + skill("implementation-and-testing") + "\n\n" + requestText },
   { id: "verification_pre", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
+  { id: "pre_verification_router", kind: "router", routes: [{ when: { type: "verified", node: "verification_pre" }, to: "judge_specification" }], default: "exception_gate" },
   { id: "judge_specification", kind: "agent", ...readOnly, inputs: ["specification", "planning", "implementation", "test_engineering", "verification_pre"], timeoutMs: 1200000, onFailure: "continue",
     prompt: judgePrompt("Specification", "specification", "Проверь трассируемость исходных требований и каждого AC к diff. Отмечай пропуски, ослабление критериев и неподтверждённые утверждения."),
     jsonSchema: judgeSchema },
@@ -215,7 +216,6 @@ const nodes = [
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
-      { type: "verified", node: "verification_pre" },
       { type: "verified", node: "verification" },
       { type: "node_succeeded", node: "judge_specification" },
       { type: "node_succeeded", node: "judge_code" },
