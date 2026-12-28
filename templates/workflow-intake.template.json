@@ -41,7 +41,7 @@
     "acceptance_criteria": [
       {
         "id": "AC-001",
-        "description": "Заменить на тот же текст критерия, что и в task input",
+        "description": "Заменить на однозначный наблюдаемый критерий приёмки",
         "verification": "automated",
         "verification_details": "CHECK-001"
       }
