@@ -12,19 +12,13 @@ opencode mcp list
 opencode
 ```
 
-В списке должен отображаться сервер `clawo` со статусом connected. Конфигурация находится в `operator/opencode.json`; локальный процесс запускается командой `clawo-mcp`. OpenCode сам управляет жизненным циклом MCP-процесса. Через `CLAWO_MCP_TOOLS` наружу выведены только семь инструментов управления workflow: запуск, статус, список, resume, cancel, steer и human approval. Остальные инструменты Claw операторской сессии не объявляются.
+В списке должен отображаться сервер `clawo` со статусом connected. Конфигурация находится в `operator/opencode.json`; локальный процесс запускается командой `clawo-mcp`. OpenCode сам управляет жизненным циклом MCP-процесса. Через `CLAWO_MCP_TOOLS` наружу выведены только семь инструментов управления workflow: запуск, статус, список, resume, cancel, steer и human approval.
 
 Если сервер не подключился, проверь `command -v clawo-mcp` и `clawo --version`. Не добавляй сервер в глобальную конфигурацию как обходной путь.
 
-## Первичная настройка Claw и Dashboard
+## Dashboard
 
-Из корня репозитория выполни `bash operator/configure-claw.sh`. Скрипт проверяет Node.js 22+, Claw 8.15.1, OpenCode, Codex и их capabilities, сохраняет резервную копию существующей конфигурации и меняет только резервный `defaults.engine=opencode`. Явные назначения OpenCode/Codex в WorkflowSpec не меняются; выбор модели и авторизация CLI остаются прежними. Успешная проверка capabilities не заменяет реальный запрос к модели. Если HTTP-сервер Claw не запущен, скрипт покажет команду запуска.
-
-Вкладки, мониторинг Runs, безопасный доступ и ограничения Dashboard описаны в [DASHBOARD_GUIDE.md](DASHBOARD_GUIDE.md).
-
-## Защита основной ветки
-
-Текущая проверка GitHub показывала `main` без branch protection. Для включения PR-only, обязательного `static-validation`, запрета force-push и удаления ветки используй `bash operator/protect-main.sh` для просмотра параметров и `bash operator/protect-main.sh --apply` для применения. Скрипт не перезаписывает уже существующие правила; для применения нужны права администратора GitHub.
+Вкладки, мониторинг Runs, безопасный доступ и ограничения Dashboard описаны в [DASHBOARD_GUIDE.md](DASHBOARD_GUIDE.md). Dashboard используется для наблюдения за выполнением, а запуск и управление Workflow выполняются через штатный Claw MCP в операторской консоли.
 
 ## Работа
 
