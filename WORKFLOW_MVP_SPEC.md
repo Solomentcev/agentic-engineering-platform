@@ -214,7 +214,7 @@ Human gates останавливают процесс до явного отве
 - adjudication.schema.json — Adjudicator, включая обязательные четыре judge_roles и report IDs;
 - evidence.schema.json — записи свидетельств Claw.
 
-Skill-файлы находятся в platform/skills; содержимое соответствующих инструкций включено в prompts декларативного WorkflowSpec. Каталог содержит девять ролей и шесть объединённых Skills.
+Skill-файлы находятся в platform/skills; содержимое соответствующих инструкций включено в prompts декларативного WorkflowSpec. Каталог содержит девять ролей и пять объединённых Skills.
 
 JSON Schema проверяет структуру входов и результатов. Связи задачи, ревизии, AC и checks фиксируются в caller-owned contract; междокументные противоречия обязаны выявлять Judge и Adjudicator. Отдельный программный валидатор не создаётся.
 
