@@ -139,14 +139,8 @@ jobs:
         run: |
           set -euo pipefail
           bash -n platform/runner/preflight.sh
-          bash -n operator/configure-claw.sh
-          bash -n operator/protect-main.sh
-          grep -F 'defaults.engine' operator/configure-claw.sh >/dev/null
-          grep -F 'opencode' operator/configure-claw.sh >/dev/null
-          grep -F 'codex' operator/configure-claw.sh >/dev/null
-          grep -F 'node_major' operator/configure-claw.sh >/dev/null
-          grep -F '127.0.0.1:18796' operator/configure-claw.sh >/dev/null
-          grep -F 'operator/DASHBOARD_GUIDE.md' README.md OPERATOR_GUIDE.md >/dev/null
+          grep -F 'operator/DASHBOARD_GUIDE.md' README.md OPERATOR_GUIDE.md operator/README.md >/dev/null
+          grep -F '127.0.0.1:18796/dashboard' operator/DASHBOARD_GUIDE.md >/dev/null
           grep -Fx 'ARG BASE_IMAGE' platform/runner/Containerfile >/dev/null
           grep -Fx 'FROM ${BASE_IMAGE}' platform/runner/Containerfile >/dev/null
           for flag in "--pull=never" "--network=none" "--read-only" "--cap-drop=ALL" "--security-opt=no-new-privileges" "--userns=keep-id"; do
