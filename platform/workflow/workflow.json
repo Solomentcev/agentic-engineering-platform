@@ -1,0 +1,277 @@
+{
+  "name": "agentic-engineering-platform",
+  "isolation": "worktree",
+  "forum": true,
+  "maxNodeVisits": 30,
+  "nodes": [
+    {
+      "id": "task_intake",
+      "kind": "human_gate",
+      "prompt": "Перед запуском инженерной работы передай в comment к approve полное описание задачи: цель, ожидаемое поведение, область изменений, ограничения, известные риски и критерии приёмки. Само подтверждение gate не заменяет acceptance contract, передаваемый при старте workflow."
+    },
+    {
+      "id": "specification",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "timeoutMs": 1200000,
+      "prompt": "Ты Specification Agent. На основе исходной задачи из форума запуска подготовь проверяемую спецификацию: цель, требования, acceptance criteria, ограничения, риски, допущения и вопросы. Не выдумывай отсутствующие требования. Свяжи каждый критерий с проверкой из caller-owned acceptance contract. Если данных недостаточно, явно зафиксируй блокировку. Ничего не изменяй."
+    },
+    {
+      "id": "planning",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "specification"
+      ],
+      "timeoutMs": 1200000,
+      "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий."
+    },
+    {
+      "id": "implementation",
+      "kind": "agent",
+      "engine": "codex",
+      "permissionMode": "default",
+      "sandboxMode": "workspace-write",
+      "continueConversation": true,
+      "inputs": [
+        "specification",
+        "planning",
+        "test_engineering",
+        "judge_specification",
+        "judge_code",
+        "judge_testing",
+        "judge_security",
+        "adjudication",
+        "verification_pre",
+        "verification"
+      ],
+      "timeoutMs": 2400000,
+      "prompt": "Ты Implementer. Реализуй задачу в пределах спецификации и плана. Не меняй acceptance contract, защищённые тесты, политики платформы и критерии приёмки. Не выполняй push, merge или deploy. При повторном посещении исправляй конкретные замечания Judge/Adjudicator и не переписывай несвязанный код. Не заявляй о проверках, которых фактически не выполнял."
+    },
+    {
+      "id": "test_engineering",
+      "kind": "agent",
+      "engine": "codex",
+      "permissionMode": "default",
+      "sandboxMode": "workspace-write",
+      "continueConversation": true,
+      "inputs": [
+        "specification",
+        "planning",
+        "implementation"
+      ],
+      "timeoutMs": 1800000,
+      "prompt": "Ты Test Engineer. Проверь тестовое покрытие acceptance criteria, добавь необходимые детерминированные тесты и негативные/граничные сценарии. Не ослабляй существующие проверки, не меняй acceptance contract и конфигурацию защищённых проверок. Не заявляй о запуске тестов без фактических результатов."
+    },
+    {
+      "id": "verification_pre",
+      "kind": "verifier",
+      "contract": "run",
+      "onFailure": "continue",
+      "timeoutMs": 3600000
+    },
+    {
+      "id": "judge_specification",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "specification",
+        "planning",
+        "implementation",
+        "test_engineering",
+        "verification_pre"
+      ],
+      "timeoutMs": 1200000,
+      "onFailure": "continue",
+      "jsonSchema": "contracts/judge-report.schema.json",
+      "prompt": "Ты независимый Specification Judge. Проверь соответствие исходной задаче, требованиям и каждому acceptance criterion. Ищи пропуски, изменение требований, неподтверждённые утверждения. Верни структурированный Judge Report. При недостатке доказательств укажи insufficient_evidence. Не исправляй файлы."
+    },
+    {
+      "id": "judge_code",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "specification",
+        "planning",
+        "implementation",
+        "verification_pre"
+      ],
+      "timeoutMs": 1200000,
+      "onFailure": "continue",
+      "jsonSchema": "contracts/judge-report.schema.json",
+      "prompt": "Ты независимый Architecture & Code Judge. Проверь корректность реализации, архитектурную согласованность, сопровождаемость, обработку ошибок, совместимость и соответствие соглашениям репозитория. Оцени каждый acceptance criterion. Верни структурированный Judge Report; не исправляй файлы."
+    },
+    {
+      "id": "judge_testing",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "specification",
+        "test_engineering",
+        "implementation",
+        "verification_pre"
+      ],
+      "timeoutMs": 1200000,
+      "onFailure": "continue",
+      "jsonSchema": "contracts/judge-report.schema.json",
+      "prompt": "Ты независимый Testing Judge. Проверь качество и полноту тестов, связь тестов с acceptance criteria, негативные и граничные сценарии, достоверность результатов verifier и пробелы покрытия. Верни структурированный Judge Report; не исправляй файлы."
+    },
+    {
+      "id": "judge_security",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "specification",
+        "implementation",
+        "test_engineering",
+        "verification_pre"
+      ],
+      "timeoutMs": 1200000,
+      "onFailure": "continue",
+      "jsonSchema": "contracts/judge-report.schema.json",
+      "prompt": "Ты независимый Security Judge. Проверь уязвимости, секреты, зависимости, опасные команды, сетевые и файловые границы, обход ограничений и supply-chain риски. Верни структурированный Judge Report; не исправляй файлы."
+    },
+    {
+      "id": "adjudication",
+      "kind": "agent",
+      "engine": "opencode",
+      "permissionMode": "plan",
+      "sandboxMode": "read-only",
+      "inputs": [
+        "judge_specification",
+        "judge_code",
+        "judge_testing",
+        "judge_security",
+        "verification_pre"
+      ],
+      "timeoutMs": 1200000,
+      "onFailure": "continue",
+      "jsonSchema": "contracts/adjudication.schema.json",
+      "prompt": "Ты Adjudicator. Сопоставь четыре независимых Judge Report и предварительные evidence. Не используй простое голосование большинством. Решение accept возможно только при наличии всех четырёх валидных отчётов, pass по всем критериям, отсутствии блокирующих разногласий и high/critical findings. При недостатке доказательств или разногласиях выбери revise либо human review согласно схеме. Укажи все использованные report IDs и роли."
+    },
+    {
+      "id": "verification",
+      "kind": "verifier",
+      "contract": "run",
+      "onFailure": "continue",
+      "timeoutMs": 3600000
+    },
+    {
+      "id": "decision_router",
+      "kind": "router",
+      "routes": [
+        {
+          "when": {
+            "type": "and",
+            "all": [
+              {
+                "type": "verified",
+                "node": "verification"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_specification"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_code"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_testing"
+              },
+              {
+                "type": "node_succeeded",
+                "node": "judge_security"
+              },
+              {
+                "type": "structured_eq",
+                "node": "judge_specification",
+                "field": "verdict",
+                "value": "pass"
+              },
+              {
+                "type": "structured_eq",
+                "node": "judge_code",
+                "field": "verdict",
+                "value": "pass"
+              },
+              {
+                "type": "structured_eq",
+                "node": "judge_testing",
+                "field": "verdict",
+                "value": "pass"
+              },
+              {
+                "type": "structured_eq",
+                "node": "judge_security",
+                "field": "verdict",
+                "value": "pass"
+              },
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "decision",
+                "value": "accept"
+              },
+              {
+                "type": "visits_lt",
+                "node": "implementation",
+                "n": 3
+              }
+            ]
+          },
+          "to": "approval_gate"
+        },
+        {
+          "when": {
+            "type": "and",
+            "all": [
+              {
+                "type": "structured_eq",
+                "node": "adjudication",
+                "field": "decision",
+                "value": "revise"
+              },
+              {
+                "type": "structured_eq",
+                "node": "judge_security",
+                "field": "verdict",
+                "value": "pass"
+              },
+              {
+                "type": "visits_lt",
+                "node": "implementation",
+                "n": 3
+              }
+            ]
+          },
+          "to": "implementation"
+        }
+      ],
+      "default": "exception_gate"
+    },
+    {
+      "id": "approval_gate",
+      "kind": "human_gate",
+      "prompt": "Все acceptance checks verified, четыре Judge вынесли pass, Adjudicator принял результат. Проверь diff, evidence и риски. Одобрение подтверждает готовность к интеграции, но не выполняет push, merge или deploy."
+    },
+    {
+      "id": "exception_gate",
+      "kind": "human_gate",
+      "prompt": "Автоматический маршрут не пройден: проверка не verified, отсутствует Judge, есть блокирующее замечание/разногласие или исчерпаны циклы исправлений. Изучи результаты и evidence. Одобрение означает только принятие исключения и не разрешает автоматическую доставку."
+    }
+  ]
+}
