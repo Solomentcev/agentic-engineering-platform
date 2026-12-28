@@ -30,11 +30,13 @@
     },
     "title": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 120
     },
     "objective": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 400
     },
     "repository": {
       "type": "object",
@@ -71,29 +73,37 @@
         "in_scope": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
-          "minItems": 1
+          "minItems": 1,
+          "maxItems": 12
         },
         "out_of_scope": {
           "type": "array",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 12
         }
       }
     },
     "constraints": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 250
+      },
+      "maxItems": 10
     },
     "assumptions": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 250
+      },
+      "maxItems": 6
     },
     "acceptance_criteria": {
       "type": "array",
@@ -113,7 +123,8 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 400
           },
           "verification": {
             "enum": [
@@ -123,7 +134,8 @@
             ]
           },
           "verification_details": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 160
           }
         },
         "allOf": [
@@ -151,7 +163,8 @@
             }
           }
         ]
-      }
+      },
+      "maxItems": 12
     },
     "risk_level": {
       "enum": [
@@ -204,14 +217,17 @@
             "type": "boolean"
           }
         }
-      }
+      },
+      "maxItems": 16
     },
     "blocking_questions": {
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
-      }
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "maxItems": 6
     },
     "specification_blocked": {
       "type": "boolean"
