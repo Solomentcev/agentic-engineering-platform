@@ -18,7 +18,7 @@ opencode
 
 ## Первичная настройка Claw и Dashboard
 
-Из корня репозитория выполни `bash operator/configure-claw.sh`. Скрипт проверяет Claw 8.15.1 и OpenCode, сохраняет резервную копию существующей конфигурации и меняет только `defaults.engine=opencode`. Выбор модели и авторизация OpenCode не меняются. Если HTTP-сервер Claw не запущен, скрипт покажет команду запуска.
+Из корня репозитория выполни `bash operator/configure-claw.sh`. Скрипт проверяет Claw 8.15.1 и наличие OpenCode/capabilities, сохраняет резервную копию существующей конфигурации и меняет только резервный `defaults.engine=opencode`. Явные назначения OpenCode/Codex в WorkflowSpec не меняются; выбор модели и авторизация CLI остаются прежними. Успешная проверка capabilities не заменяет реальный запрос к модели. Если HTTP-сервер Claw не запущен, скрипт покажет команду запуска.
 
 Вкладки, мониторинг Runs, безопасный доступ и ограничения Dashboard описаны в [DASHBOARD_GUIDE.md](DASHBOARD_GUIDE.md).
 
