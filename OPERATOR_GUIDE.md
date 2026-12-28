@@ -123,7 +123,7 @@ clawo workflow cancel <run-id>
 
 Dashboard доступен по адресу `http://127.0.0.1:18796/dashboard` и служит штатной панелью наблюдения за durable Workflow runs. Он не является универсальной страницей конфигурации Claw. Подробная карта вкладок, доступных данных, безопасного доступа и сценариев оператора находится в [operator/DASHBOARD_GUIDE.md](operator/DASHBOARD_GUIDE.md).
 
-Для нашей платформы основной раздел Dashboard — **Runs**. Запускать задачи следует через `workflow_start` в изолированной операторской консоли; кнопки запуска Autoloop, Council и Forge не подменяют WorkflowSpec платформы. Engines и default engine настраиваются CLI Claw, не Dashboard. Первичная настройка только `defaults.engine=opencode` выполняется скриптом `operator/configure-claw.sh`; модель OpenCode и её авторизация остаются без изменений.
+Для нашей платформы основной раздел Dashboard — **Runs**. Запускать задачи следует через `workflow_start` в изолированной операторской консоли; кнопки запуска Autoloop, Council и Forge не подменяют WorkflowSpec платформы. Engines и default engine настраиваются штатным CLI Claw, не Dashboard. Для резервного движка выполни `clawo config set defaults.engine opencode`, затем проверь значение командой `clawo config get defaults.engine`. Конкретные движки узлов WorkflowSpec заданы явно и не меняются этой настройкой; модели и авторизация OpenCode остаются в конфигурации OpenCode.
 
 Сервер должен быть доступен только на `127.0.0.1:18796`. Токен embedded server — полномочие полного контроля над командами от имени пользователя Claw; не публикуй его и не передавай агентам. Не отключай аутентификацию.
 
