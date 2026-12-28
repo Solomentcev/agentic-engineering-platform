@@ -115,6 +115,8 @@ clawo workflow approve <run-id> reject
 clawo workflow cancel <run-id>
 ```
 
+Из Dashboard доступен Forum pane: оператор может направить сообщение конкретному узлу через `@node_id`; WorkflowSpec настроен на `push: mentions`, поэтому неупомянутые агенты не получают каждое сообщение. Форум служит каналом коммуникации, а не источником решений и не заменяет approval.
+
 Из MCP используются соответствующие `workflow_status`, `workflow_list`, `workflow_resume`, `workflow_steer`, `workflow_approve` и `workflow_cancel`.
 
 ## 6. Dashboard Claw Orchestrator
