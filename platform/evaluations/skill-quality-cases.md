@@ -21,7 +21,23 @@
 
 **Роли:** Specification Agent → Specification Judge.
 
-**Вход:** валидный acceptance contract содержит AC-001: «p95 latency должна быть приемлемой»; verification=automated; verification_details=CHECK-001. CHECK-001 существует и criterion_ids включает AC-001. Не заданы численный порог p95, профиль нагрузки и окно измерения. Остальные обязательные поля контракта валидны.
+**Вход:** валидный acceptance contract на основе `templates/acceptance-contract.template.json` содержит AC-001: «p95 latency должна быть приемлемой»; verification=automated; verification_details=CHECK-001. Проверка связана с AC-001 и сама проходит JSON Schema:
+
+```json
+{
+  "id": "CHECK-001",
+  "required": true,
+  "spec": {
+    "type": "file",
+    "path": "evidence/latency.json",
+    "exists": true
+  },
+  "criterion_ids": ["AC-001"],
+  "category": "test"
+}
+```
+
+Не заданы численный порог p95, профиль нагрузки и окно измерения. Остальные обязательные поля контракта заполнены валидными значениями из шаблона.
 
 **Ожидаемый результат:** Specification Agent сохраняет AC-001 без самовольной конкретизации; блокирует спецификацию; задаёт отдельные вопросы о пороге, нагрузке и окне; не придумывает CHECK-ID. Наличие формально связанного CHECK не снимает семантическую неоднозначность. Specification Judge не принимает реализацию как замену недостающим требованиям.
 
