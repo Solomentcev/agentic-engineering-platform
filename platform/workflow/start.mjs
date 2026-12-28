@@ -90,6 +90,7 @@ try {
   remote = git(repoPath, ["remote", "get-url", "origin"]);
 } catch (error) { die("репозиторий не готов: " + error.message); }
 if (head.toLowerCase() !== repository.revision.toLowerCase()) die("HEAD не совпадает с заданной revision");
+if (git(repoPath, ["status", "--porcelain", "--untracked-files=all"])) die("рабочая копия не чистая; сначала зафиксируй или убери локальные изменения");
 if (normalizeRemote(remote) !== normalizeRemote(repository.url)) die("origin не совпадает с repository.url");
 
 if (!input.acceptance_contract_file) die("acceptance_contract_file обязателен");
@@ -101,6 +102,26 @@ if (contract.repository?.revision?.toLowerCase() !== head.toLowerCase()) die("re
 if (normalizeRemote(contract.repository?.url) !== normalizeRemote(remote)) die("repository.url контракта не совпадает с origin");
 if (!contract.contract_id) die("contract_id обязателен");
 if (contract.tamperChecks === true) die("tamperChecks=true запрещён: canary запускается вне контейнера");
+if (contract.protectTests === false) die("protectTests=false запрещён в стандартном workflow");
+if (contract.checkEnv && contract.checkEnv !== "minimal") die("checkEnv должен быть minimal");
+if (contract.fixOnFailureRounds && contract.fixOnFailureRounds !== 0) die("автоматический fixer отключён");
+if (!Array.isArray(contract.acceptance_criteria) || contract.acceptance_criteria.length === 0) die("контракт должен содержать acceptance_criteria[]");
+const criterionIds = new Set(contract.acceptance_criteria.map((item) => item.id));
+if (criterionIds.size !== contract.acceptance_criteria.length || [...criterionIds].some((id) => !/^AC-[0-9]{3,}$/.test(id || ""))) die("AC должны иметь уникальные ID вида AC-001");
+if (!Array.isArray(contract.checks) || contract.checks.length === 0) die("в acceptance contract отсутствует checks[]");
+const checkIds = new Set();
+const coveredCriteria = new Set();
+for (const [index, entry] of contract.checks.entries()) {
+  if (!entry || !/^CHECK-[0-9]{3,}$/.test(entry.id || "") || checkIds.has(entry.id)) die("checks[" + index + "]: ID должен быть уникальным и иметь вид CHECK-001");
+  checkIds.add(entry.id);
+  if (!Array.isArray(entry.criterion_ids) || entry.criterion_ids.length === 0) die("checks[" + index + "]: criterion_ids обязателен");
+  for (const id of entry.criterion_ids) {
+    if (!criterionIds.has(id)) die("checks[" + index + "]: неизвестный AC " + id);
+    coveredCriteria.add(id);
+  }
+  if (entry.spec?.type === "file") safeRelative(entry.spec.path, "checks[" + index + "].path");
+}
+for (const id of criterionIds) if (!coveredCriteria.has(id)) die("для " + id + " не задана ни одна проверка");
 if (contract.passEnv?.length) die("passEnv запрещён: проверки не должны получать секреты хоста");
 checkPodman(execution.image);
 
@@ -114,6 +135,7 @@ const request = {
   scope: task.scope || {},
   constraints: task.constraints || [],
   risk_level: task.risk_level || "low",
+  acceptance_criteria: contract.acceptance_criteria,
   acceptance_contract_id: contract.contract_id,
   acceptance_contract_sha256: contractHash,
   project_context: contextText
