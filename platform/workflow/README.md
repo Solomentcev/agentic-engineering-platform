@@ -88,7 +88,7 @@
 - Claw Orchestrator 8.15.1 на loopback `127.0.0.1:18796`.
 - Rootless Podman и заранее загруженный локальный образ с нужным toolchain; автоматический pull запрещён.
 - Сеть контейнера отключена; root filesystem read-only; writable mount только для рабочей копии репозитория.
-- Точный Git HEAD и `origin` должны совпадать с входом и контрактом.
+- Входной repository.path должен указывать на корень Git-репозитория; рабочая копия должна быть чистой, HEAD и origin должны совпадать с входом и контрактом. Claw worktree не получает host dependency links (node_modules/.venv): нужные зависимости должны быть внутри локального runner image.
 - Codex CLI (или другой поддерживаемый OS-sandbox движок) для записывающих ролей.
 - OpenCode и выбранная в нём модель для read-only ролей.
 
