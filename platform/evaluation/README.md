@@ -33,10 +33,16 @@ Claw не знает, обнаружены ли дефекты после инт
 }
 ```
 
-Формулы:
+## Расчёт метрик
+
+- Cycle time — wall-clock интервал от создания run до завершения/остановки; отдельно считай active execution по длительностям узлов и human wait по времени между входом и ответом на human gates. Не смешивай время ожидания человека с временем работы агентов.
+- Review latency — интервал от старта первого Judge до завершения Adjudicator; дополнительно сохраняй длительность каждого Judge, чтобы видеть узкое место.
+- Runtime cost — фактические затраты run из Claw ledger; сравнивай только сопоставимые задачи и модели.
+
+Формулы post-release:
 - Defect escape rate = escaped_defects / (pre_release_defects + escaped_defects).
-- Rollback rate = rolled_back / (released + rolled_back).
+- Rollback rate = rolled_back / (released + rolled_back); not_released исключается из знаменателя.
 - Maintenance effort — часы сопровождения.
 - Maintenance cost агрегируется отдельно по валюте.
 
-Отсутствующие данные остаются неизвестными, а не подменяются нулём.
+Шаблон записи: templates/release-outcome.template.json. Отсутствующие данные остаются неизвестными, а не подменяются нулём. Значение 0 допустимо только когда отсутствие дефектов/затрат действительно измерено.
