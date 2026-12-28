@@ -3,9 +3,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync, execFileSync } from "node:child_process";
+import { spawnSync, spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+
+
+function runAsync(command, args, options) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, options);
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => { stdout += chunk; });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, stdout, stderr }));
+  });
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const EXPORTER = path.join(ROOT, "platform/delivery/export-release.mjs");
@@ -92,7 +107,7 @@ test("export-release создаёт bundle только для принятог�
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const out = path.join(temp, "exports", "run-1");
-  const result = spawnSync(process.execPath, [EXPORTER, "--run-id", "run-1", "--repo", fixture.repo, "--out", out], {
+  const result = await runAsync(process.execPath, [EXPORTER, "--run-id", "run-1", "--repo", fixture.repo, "--out", out], {
     encoding: "utf8",
     env: { ...process.env, CLAWO_API_URL: "http://127.0.0.1:" + server.address().port, OPENCLAW_SERVER_TOKEN: "test-token" }
   });
