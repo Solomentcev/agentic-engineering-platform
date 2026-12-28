@@ -4,7 +4,14 @@
 
 ## Запуск
 
-Из корня локального checkout платформы:
+Из каталога `operator` локального checkout платформы:
+
+```bash
+cd operator
+CLAWO_CONFIG="$PWD/claw-config.json" clawo serve --host 127.0.0.1 --port 18796
+```
+
+Сервер запускается в отдельном терминале. В другом терминале из того же каталога открой операторскую консоль:
 
 ```bash
 cd operator
@@ -12,7 +19,7 @@ opencode mcp list
 opencode
 ```
 
-В списке должен отображаться сервер `clawo` со статусом connected. Конфигурация находится в `operator/opencode.json`; локальный процесс запускается командой `clawo-mcp`. OpenCode сам управляет жизненным циклом MCP-процесса. Через `CLAWO_MCP_TOOLS` наружу выведены только семь инструментов управления workflow: запуск, статус, список, resume, cancel, steer и human approval.
+В списке должен отображаться сервер `clawo` со статусом connected. Конфигурация MCP находится в `operator/opencode.json`; она передаёт `CLAWO_CONFIG=./claw-config.json` процессу `clawo-mcp`. Общие параметры Claw хранятся в `operator/claw-config.json`. OpenCode сам управляет жизненным циклом MCP-процесса. Через `CLAWO_MCP_TOOLS` наружу выведены только семь инструментов управления workflow: запуск, статус, список, resume, cancel, steer и human approval.
 
 Если сервер не подключился, проверь `command -v clawo-mcp` и `clawo --version`. Не добавляй сервер в глобальную конфигурацию как обходной путь.
 
