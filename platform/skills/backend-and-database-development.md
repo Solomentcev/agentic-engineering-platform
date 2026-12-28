@@ -10,4 +10,4 @@
 6. **Concurrency:** проверь lost update, unique race, isolation/locking, duplicate execution и idempotency, если путь допускает повторы.
 7. **Migrations:** совместимость старой/новой версии; expand → migrate/backfill → contract; lock/downtime/recovery. Не переписывай применённые миграции и не делай destructive change без human approval.
 
-Приёмка: минимальный diff; PLAN/AC на каждый файл; явно указаны влияние на API/данные, миграция, совместимость и непроверенное.
+Приёмка: минимальный diff, PLAN/AC на файл; указаны влияние на API/данные и непроверенное.
