@@ -56,6 +56,7 @@ function stateFixture(repo, baseSha, commit) {
     nodes: {
       specification: { state: "succeeded", structured: { task_id: "TASK-001" } },
       verification_pre: { state: "succeeded", evidenceId: "ev-pre" },
+      pre_verification_router: { state: "succeeded" },
       ...judgeNodes,
       adjudication: { state: "succeeded", structured: { decision: "accept", judge_roles: ROLES, judge_reports: ["judge-spec-1", "judge-code-1", "judge-test-1", "judge-security-1"] } },
       verification: { state: "succeeded", evidenceId: "ev-final" },
