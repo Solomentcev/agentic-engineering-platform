@@ -44,6 +44,7 @@ jobs:
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/acceptance-contract.schema.json -d /tmp/workflow-acceptance-contract.json --spec=draft2020 -c ajv-formats
           jq -e '.task_input.task_id == .acceptance_contract.task_id and .task_input.acceptance_contract_id == .acceptance_contract.id and .task_input.repository == .acceptance_contract.repository and .task_input.acceptance_criteria == .acceptance_contract.acceptance_criteria' templates/workflow-intake.template.json >/dev/null
           jq -e '([.task_input.acceptance_criteria[] | select(.verification == "automated") | .verification_details] as $ids | [.acceptance_contract.checks[].id] as $checks | all($ids[]; . as $id | $checks | index($id) != null))' templates/workflow-intake.template.json >/dev/null
+          jq -e '.task_input.acceptance_criteria as $criteria | .acceptance_contract.checks as $checks | all($criteria[]; . as $criterion | if $criterion.verification == "automated" then any($checks[]; .id == $criterion.verification_details and (.criterion_ids | index($criterion.id)) != null) else true end)' templates/workflow-intake.template.json >/dev/null
       - name: Проверить WorkflowSpec, роли и Skills
         shell: bash
         run: |
