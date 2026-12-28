@@ -22,6 +22,10 @@ opencode
 
 Вкладки, мониторинг Runs, безопасный доступ и ограничения Dashboard описаны в [DASHBOARD_GUIDE.md](DASHBOARD_GUIDE.md).
 
+## Защита основной ветки
+
+Текущая проверка GitHub показывала `main` без branch protection. Для включения PR-only, обязательного `static-validation`, запрета force-push и удаления ветки используй `bash operator/protect-main.sh` для просмотра параметров и `bash operator/protect-main.sh --apply` для применения. Скрипт не перезаписывает уже существующие правила; для применения нужны права администратора GitHub.
+
 ## Работа
 
 Передай оператору задачу, целевой checkout, точный commit SHA, scope и критерии приёмки. Он должен прочитать `../OPERATOR_GUIDE.md`, `../platform/workflow/workflow.json`, `../platform/workflow/run-options.json` и шаблоны, после чего запросить явное подтверждение стартового gate.
