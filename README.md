@@ -27,7 +27,7 @@
 
 ## Использование
 
-Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: передаётся содержимое `platform/workflow/workflow.json`, рабочий каталог репозитория и caller-owned acceptance contract. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md).
+Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: в объект `spec` добавляются `cwd` целевого checkout и `contract` вызывающей стороны. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md).
 
 Claw создаёт отдельную ветку `clawo/<runId>` при `isolation: "worktree"`, сохраняет состояние и evidence. После human approval интеграция изменений остаётся отдельным действием человека. Платформа не выполняет push, merge или deploy.
 
