@@ -5,14 +5,14 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "contract_id",
+    "id",
     "task_id",
     "repository",
     "acceptance_criteria",
     "checks"
   ],
   "properties": {
-    "contract_id": {
+    "id": {
       "type": "string",
       "minLength": 1
     },
