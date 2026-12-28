@@ -36,4 +36,4 @@
 
 ## Инструменты контроля
 
-Используй только штатные инструменты Claw: workflow_start, workflow_steer, workflow_status, workflow_list, workflow_resume, workflow_cancel и workflow_approve. Не используй fanout как замену основному workflow и не запускай параллельных писателей поверх одного worktree.
+В операторской конфигурации разрешён только минимальный набор штатных инструментов Claw: workflow_start, workflow_steer, workflow_status, workflow_list, workflow_resume, workflow_cancel и workflow_approve. Не пытайся использовать другие MCP-инструменты. Не используй fanout как замену основному workflow и не запускай параллельных писателей поверх одного worktree.
