@@ -18,13 +18,14 @@ if (!token) die("не найден токен Claw: ~/.openclaw/server-token и�
 const headers = { authorization: "Bearer " + token };
 let response;
 try {
-  response = await fetch(apiBase + "/runs/outcomes?workflow=agentic-engineering-platform&limit=100", {
+  response = await fetch(apiBase + "/runs/outcomes?workflow=agentic-engineering-platform&limit=100&by=workflow", {
     headers, signal: AbortSignal.timeout(30000)
   });
 } catch (error) { die("не удалось получить run outcomes из Claw: " + error.message); }
 const payload = await response.json().catch(() => ({}));
 if (!response.ok || payload.ok !== true || !Array.isArray(payload.rows)) die("Claw вернул ошибку: " + JSON.stringify(payload));
 const rows = payload.rows;
+const summary = payload.groups?.find((group) => group.key === "agentic-engineering-platform");
 const reviewLatencies = [];
 for (const row of rows) {
   try {
@@ -33,7 +34,7 @@ for (const row of rows) {
     });
     if (!stateResponse.ok) continue;
     const statePayload = await stateResponse.json();
-    const nodes = statePayload.run?.nodes || {};
+    const nodes = statePayload.nodes || {};
     const gate = nodes.approval_gate || nodes.exception_gate;
     if (gate?.startedAt && gate?.endedAt) {
       const ms = Date.parse(gate.endedAt) - Date.parse(gate.startedAt);
@@ -75,10 +76,12 @@ console.log(JSON.stringify({
   workflow_runs: rows.length,
   verified: verified,
   refuted: refuted,
+  not_completed: summary?.notCompleted ?? null,
   unverified: rows.filter((r) => r.outcome === "unverified").length,
-  verified_rate: verified + refuted ? verified / (verified + refuted) : null,
-  cycle_time_median_minutes: median(durations) === null ? null : median(durations) / 60000,
-  cost_per_verified_usd: verified ? rows.filter((r) => r.outcome === "verified").reduce((sum, r) => sum + (r.costUsd || 0), 0) / verified : null,
+  verified_rate: summary?.verifiedRate ?? null,
+  cycle_time_median_minutes: Number.isFinite(summary?.medianDurationMs) ? summary.medianDurationMs / 60000 : null,
+  total_cost_usd: summary?.costUsd ?? null,
+  cost_per_verified_usd: summary?.costPerVerified ?? null,
   review_latency_median_minutes: median(reviewLatencies) === null ? null : median(reviewLatencies) / 60000,
   releases_recorded: releases.length,
   defect_escape_rate: preDefects + escapedDefects ? escapedDefects / (preDefects + escapedDefects) : null,
