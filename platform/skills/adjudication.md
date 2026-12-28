@@ -18,7 +18,7 @@
 - Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.
 - Любой critical/high security или correctness finding → human_review, не автоматический revise.
 - Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.
-- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, specification_blocked=false, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
+- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates исполнены и имеют валидное evidence (даже если проверка выявила исправимый дефект), specification_blocked=false, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
 - reject — результат выходит за scope или риск нельзя устранить допустимой правкой.
 - accept — каждый required CHECK verified в verification_pre, все четыре Judge pass по каждому применимому AC, required quality_gates присутствуют, нет блокирующих findings/разногласий, evidence относится к одной ревизии, specification_blocked=false и human approval не требуется. Это только решение Judge/adjudication; окончательный accept невозможен до успешного повторного финального verifier и approval_gate.
 - human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.
