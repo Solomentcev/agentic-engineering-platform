@@ -322,7 +322,7 @@ Claw ledger предоставляет runtime-метрики: длительн�
 ## 11. Последовательность реализации и фактический статус
 
 1. Схемы acceptance contract, Judge report и adjudication приведены к реальному формату workflow; остальные схемы ещё требуют проверки на исполняемом Claw.
-2. Задача передаётся через task_intake, а caller-owned contract и cwd целевого репозитория добавляются в корневые поля spec.contract и spec.cwd штатного Claw MCP workflow_start; отдельный программный launcher отсутствует.
+2. Caller-owned contract и cwd целевого репозитория добавляются в корневые поля spec.contract и spec.cwd штатного Claw MCP workflow_start. Claw не передаёт содержимое run-level contract в prompts агентов, поэтому task_intake дополнительно получает точную копию contract вместе с task_input через workflow_steer; Specification Agent сверяет копию с постановкой. Отдельный программный launcher отсутствует.
 3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates хранится в platform/workflow/workflow.json; фактический запуск на локальном Claw ещё не подтверждён.
 4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду. Добавлен локальный preflight `platform/runner/preflight.sh`, проверяющий rootless=true и базовый контейнерный профиль; на машине оператора он ещё не запускался и не закрывает остальные пункты No-Go.
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
