@@ -38,7 +38,7 @@ Claw создаёт отдельную ветку `clawo/<runId>` при `isolat
 
 ## Безопасность
 
-Git worktree — изоляция рабочей копии, а не OS sandbox. Кроме того, Claw 8.15.1 выполняет command/metric checks вне sandbox агента. Поэтому запуск недоверенного кода запрещён до подтверждения изоляции verifier и отсутствия доступа к host secrets, сокетам контейнерного runtime и внутренней сети. См. No-Go критерии в [WORKFLOW_MVP_SPEC.md](WORKFLOW_MVP_SPEC.md).
+Git worktree — изоляция рабочей копии, а не OS sandbox. Codex `workspace-write` ограничивает запись и сеть, но стандартный профиль может оставлять широкое чтение файлов хоста; OpenCode `read-only` в Claw запрещает edit/bash, но не является отдельной OS-изоляцией. Кроме того, Claw 8.15.1 выполняет command/metric checks вне sandbox агента. Поэтому запуск недоверенного кода запрещён до фактического подтверждения, что агенты и verifier не читают host secrets, credentials, runtime sockets и внутреннюю сеть. См. No-Go критерии в [WORKFLOW_MVP_SPEC.md](WORKFLOW_MVP_SPEC.md).
 
 ## Метрики
 
