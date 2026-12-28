@@ -26,13 +26,16 @@ Workflow описан декларативно в workflow.json и исполн�
 1. Прочитай platform/workflow/workflow.json.
 2. Добавь в корневой объект spec поле cwd — абсолютный путь к целевому Git checkout/worktree.
 3. Добавь в корневой объект spec поле contract — объект caller-owned acceptance contract из templates/ или подготовленный для конкретной задачи.
-4. Передай получившийся объект в workflow_start({ spec }).
+4. После старта передай через workflow_steer JSON-объект по templates/workflow-intake.template.json: task_input плюс точную копию того же acceptance_contract.
+5. Передай получившийся объект spec в workflow_start({ spec }).
 
 Статические isolation, maxNodeVisits и maxBudgetUsd уже заданы в workflow.json. Не меняй их для отдельного запуска без обоснования.
 
 ### Контракт приёмки
 
 Контракт создаётся и фиксируется до запуска агентов. Для каждого automated AC в acceptance_criteria указывается CHECK-ID; check с тем же ID связывается с AC через criterion_ids. Поля acceptance_criteria, repository и criterion_ids — метаданные платформы для трассируемости; Claw 8.15.1 при нормализации использует contract.id, checks[].id, checks[].spec и checks[].required. Не рассчитывай, что Claw сам интерпретирует criterion_ids.
+
+Claw не передаёт содержимое spec.contract в prompt агентам. Поэтому task_intake получает точную копию acceptance_contract в steer-сообщении; она должна совпадать с объектом spec.contract. Это ручная граница согласованности: при отсутствии копии или расхождении Specification Agent обязан остановиться.
 
 В Claw передаётся нативная структура checks: { "id": "...", "spec": { ... }, "required": true }. Схема платформы дополнительно требует:
 - точного task_id, URL и базовой ревизии;
@@ -43,7 +46,7 @@ Workflow описан декларативно в workflow.json и исполн�
 Команда проверки передаётся как argv, не как shell string. Поле checks[].spec.cwd, если задано, может быть только точкой (корнем worktree); для запуска из подкаталога используй явный относительный переход внутри контейнера. Если необходим shell, он явно указывается внутри args (например, sh -lc); команда должна быть конкретной для целевого репозитория.
 
 Начальный task_intake — human gate. После старта:
-1. Передай JSON постановки через workflow_steer({ runId, text }) или clawo workflow steer.
+1. Передай JSON-объект task_input + acceptance_contract через workflow_steer({ runId, text }) или clawo workflow steer.
 2. Подтверди прохождение intake через workflow_approve({ runId, approved: true }) или clawo workflow approve.
 3. Для финального результата отвечай только на approval_gate. Одобрение exception_gate означает рассмотрение исключения, но не разрешает интеграцию.
 
