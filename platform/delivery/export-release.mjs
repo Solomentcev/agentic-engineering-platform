@@ -39,7 +39,7 @@ if (fs.existsSync(outDir)) die("каталог результата уже су�
 
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
 let apiUrl;
-try { apiUrl = new URL(apiBase); } catch { die("CLA WO_API_URL имеет неверный URL"); }
+try { apiUrl = new URL(apiBase); } catch { die("CLAWO_API_URL имеет неверный URL"); }
 if (apiUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(apiUrl.hostname) ||
     apiUrl.pathname !== "/" || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) {
   die("Claw API разрешён только на loopback HTTP");
@@ -97,7 +97,7 @@ if (!Array.isArray(adjudication.judge_reports) || judgeReports.some((r) => !adju
   die("Adjudicator не сослался на все четыре Judge report");
 }
 const isolation = state.isolation;
-if (!isolation?.branch || !isolation.commit || !isolation.baseSha || isolation.removed !== true || isolation.saveError) {
+if (!isolation?.branch || !isolation.commit || !isolation.baseSha || isolation.removed !== true || isolation.saveError || (isolation.linked || []).length !== 0) {
   die("Claw worktree не сохранён корректно");
 }
 if (fs.realpathSync(isolation.repo) !== repoPath) die("worktree создан для другого репозитория");
