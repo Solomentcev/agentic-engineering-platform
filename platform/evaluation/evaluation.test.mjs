@@ -3,9 +3,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+
+
+function runAsync(command, args, options) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, options);
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => { stdout += chunk; });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, stdout, stderr }));
+  });
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const RECORD = path.join(ROOT, "platform/evaluation/record-release.mjs");
@@ -155,7 +170,7 @@ test("report собирает runtime outcomes, review latency и post-release �
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const address = server.address();
-  const result = spawnSync(process.execPath, [path.join(ROOT, "platform/evaluation/report.mjs")], {
+  const result = await runAsync(process.execPath, [path.join(ROOT, "platform/evaluation/report.mjs")], {
     encoding: "utf8",
     env: {
       ...process.env,
