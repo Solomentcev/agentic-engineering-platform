@@ -1,4 +1,4 @@
-name: Проверка платформы
+name: Проверка декларативной платформы
 
 on:
   push:
@@ -10,64 +10,47 @@ permissions:
   contents: read
 
 jobs:
-  static-validation:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Получить исходный код
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Настроить Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-      - name: Проверить синтаксис исполняемых модулей
+      - name: Проверить синтаксис JSON
         run: |
-          node --check platform/workflow/start.mjs
-          node --check platform/workflow/workflow.test.mjs
-          node --check platform/harness/run-check.mjs
-          node --check platform/evaluation/record-release.mjs
-          node --check platform/evaluation/report.mjs
-          node --check platform/evaluation/evaluation.test.mjs
-          node --check platform/delivery/export-release.mjs
-          node --check platform/delivery/delivery.test.mjs
-      - name: Проверить JSON-контракты
+          set -euo pipefail
+          while IFS= read -r file; do
+            jq -e . "$file" >/dev/null
+            echo "OK $file"
+          done < <(find contracts platform -type f -name '*.json' -print)
+      - name: Проверить JSON Schema
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; for (const f of fs.readdirSync("contracts").filter(x => x.endsWith(".json"))) { JSON.parse(fs.readFileSync("contracts/" + f, "utf8")); console.log("OK " + f); }'
-      - name: Компилировать JSON Schema
-        run: |
-          for schema in contracts/*.json; do
+          set -euo pipefail
+          for schema in contracts/*.schema.json; do
             npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv compile -s "$schema" --spec=draft2020 -c ajv-formats >/dev/null
             echo "OK $schema"
           done
-      - name: Проверить обязательные связи в workflow
+      - name: Проверить структуру Claw WorkflowSpec
         run: |
-          grep -q 'kind: "verifier"' platform/workflow/start.mjs
-          grep -q 'judge_security' platform/workflow/start.mjs
-          grep -q 'sandboxMode: "workspace-write"' platform/workflow/start.mjs
-          grep -q 'network=none' platform/harness/run-check.mjs
-      - name: Проверить наличие Skill-файлов
+          set -euo pipefail
+          file=platform/workflow/workflow.json
+          test "$(jq -r '.name' "$file")" = "agentic-engineering-platform"
+          test "$(jq '.nodes | length' "$file")" -gt 0
+          test "$(jq '[.nodes[].id] | unique | length' "$file")" = "$(jq '.nodes | length' "$file")"
+          for id in task_intake specification planning implementation test_engineering verification_pre judge_specification judge_code judge_testing judge_security adjudication verification decision_router approval_gate exception_gate; do
+            jq -e --arg id "$id" '.nodes[] | select(.id == $id)' "$file" >/dev/null
+          done
+          test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
+          test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
+          test "$(jq -r '.isolation' "$file")" = "worktree"
+      - name: Проверить каталог Skills
         run: |
-          test -f platform/skills/requirements-engineering.md
-          test -f platform/skills/repository-analysis-and-planning.md
-          test -f platform/skills/implementation-and-testing.md
-          test -f platform/skills/independent-review.md
-          test -f platform/skills/security-review.md
-          test -f platform/skills/adjudication.md
-          grep -q 'verification_pre' platform/workflow/start.mjs
-          grep -q 'onFailure: "continue"' platform/workflow/start.mjs
-          grep -q 'judge_roles.3' platform/workflow/start.mjs
-          grep -q 'judge_reports.3' platform/workflow/start.mjs
-          grep -q 'role.replace(/_/g, "-")' platform/workflow/start.mjs
-          grep -q 'maxBudgetUsd' platform/workflow/start.mjs
-          grep -q 'acceptance_check_mapping' platform/workflow/start.mjs
-      - name: Проверить оценку результатов
+          set -euo pipefail
+          for file in requirements-engineering repository-analysis-and-planning implementation-and-testing independent-review security-review adjudication; do
+            test -s "platform/skills/$file.md"
+          done
+      - name: Запретить самописные исполняемые модули
         run: |
-          test -f contracts/release-outcome.schema.json
-          test -f platform/evaluation/README.md
-          grep -q 'review_latency_median_minutes' platform/evaluation/report.mjs
-          grep -q 'defect_escape_rate' platform/evaluation/report.mjs
-      - name: Выполнить тесты платформы
-        run: node --test platform/evaluation/evaluation.test.mjs platform/delivery/delivery.test.mjs platform/workflow/workflow.test.mjs
-      - name: Проверить экспорт релизного bundle
-        run: |
-          test -f platform/delivery/README.md
-          grep -q 'local bundle only' platform/delivery/export-release.mjs
+          if find . -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.py' \) -not -path './.git/*' | grep -q .; then
+            echo "В репозитории обнаружен исполняемый JS/Python-код; workflow должен оставаться декларативным."
+            exit 1
+          fi
