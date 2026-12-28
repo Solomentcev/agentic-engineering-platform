@@ -91,6 +91,10 @@ jobs:
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[0].when.all[]; .type == "structured_eq" and .node == "adjudication" and .field == "decision" and .value == "accept")' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 3)' "$file" >/dev/null
+          for route in 0 1; do
+            jq -e --argjson route "$route" '.nodes[] | select(.id == "decision_router") | any(.routes[$route].when.all[]; .type == "structured_eq" and .node == "specification" and .field == "human_approval_required" and .value == false)' "$file" >/dev/null
+            jq -e --argjson route "$route" '.nodes[] | select(.id == "decision_router") | any(.routes[$route].when.all[]; .type == "structured_eq" and .node == "specification" and .field == "blocking_questions" and .value == [])' "$file" >/dev/null
+          done
           for pair in "specification:contracts/task-spec.schema.json" "planning:contracts/implementation-plan.schema.json" "adjudication:contracts/adjudication.schema.json"; do
             node="${pair%%:*}"; schema="${pair##*:}"
             expected="$(cat "$schema")"
