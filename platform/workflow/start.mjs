@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const RUNNER = path.join(ROOT, "platform", "harness", "run-check.mjs");
 const SCHEMAS = path.join(ROOT, "contracts");
+const SKILLS = path.join(ROOT, "platform", "skills");
 function die(message) { console.error("[platform] " + message); process.exit(1); }
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
@@ -28,6 +29,10 @@ function safeRelative(value, label) {
   return normalized;
 }
 function schema(name) { return readJson(path.join(SCHEMAS, name)); }
+function skill(name) {
+  try { return fs.readFileSync(path.join(SKILLS, name + ".md"), "utf8"); }
+  catch (error) { die("не удалось загрузить Skill " + name + ": " + error.message); }
+}
 function checkPodman(image) {
   const env = Object.fromEntries(["PATH", "HOME", "USER", "LANG", "TMPDIR", "XDG_RUNTIME_DIR"]
     .filter((key) => process.env[key]).map((key) => [key, process.env[key]]));
@@ -157,6 +162,8 @@ function judgePrompt(role, roleValue, focus) {
   const reportId = "judge-" + roleValue + "-" + task.task_id.replace(/[^a-zA-Z0-9._:-]/g, "-");
   return [
     "Ты независимый " + role + " Judge. Не исправляй файлы и не запускай команды.",
+    skill("independent-review"),
+    ...(roleValue === "security" ? [skill("security-review")] : []),
     focus,
     "Оцени фактический diff и исходный код. Не доверяй самоотчётам Implementer/Test Engineer.",
     "Для каждого применимого AC сформируй criteria_assessments. Для findings указывай точные file:line в evidence_refs; не выдумывай ev-ID.",
@@ -166,15 +173,15 @@ function judgePrompt(role, roleValue, focus) {
 }
 const nodes = [
   { id: "specification", kind: "agent", ...readOnly, timeoutMs: 1200000,
-    prompt: "Сформируй спецификацию по входу. Не добавляй требования от себя, сохрани исходные AC и ограничения. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + requestText,
+    prompt: "Сформируй спецификацию по входу. Не добавляй требования от себя, сохрани исходные AC и ограничения. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
     jsonSchema: taskSchema },
   { id: "planning", kind: "agent", ...readOnly, inputs: ["specification"], timeoutMs: 1200000,
-    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Не изменяй файлы и не запускай команды. Один ограниченный implementer task; не выдумывай пути. Ссылайся только на AC спецификации. Верни JSON по схеме.\n\n" + requestText,
+    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Не изменяй файлы и не запускай команды. Один ограниченный implementer task; не выдумывай пути. Ссылайся только на AC спецификации. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
     jsonSchema: planSchema },
   { id: "implementation", kind: "agent", ...writable, inputs: ["specification", "planning"], timeoutMs: 2400000,
-    prompt: "Реализуй только утверждённую задачу по спецификации и плану. Не меняй acceptance contract, политики платформы и защищённые тесты. Не запускай сборку/тесты на хосте. Не делай push, merge или deploy. Перечисли изменённые файлы и ограничения.\n\n" + requestText },
+    prompt: "Реализуй только утверждённую задачу по спецификации и плану. Не меняй acceptance contract, политики платформы и защищённые тесты. Не запускай сборку/тесты на хосте. Не делай push, merge или deploy. Перечисли изменённые файлы и ограничения.\n\n" + skill("implementation-and-testing") + "\n\n" + requestText },
   { id: "test_engineering", kind: "agent", ...writable, inputs: ["specification", "planning", "implementation"], timeoutMs: 1800000,
-    prompt: "Добавь/уточни тесты для AC, не ослабляя существующие проверки и не изменяя acceptance contract. Тесты должны быть детерминированными. Не запускай их на хосте. Укажи связь тестов с AC и пробелы покрытия.\n\n" + requestText },
+    prompt: "Добавь/уточни тесты для AC, не ослабляя существующие проверки и не изменяя acceptance contract. Тесты должны быть детерминированными. Не запускай их на хосте. Укажи связь тестов с AC и пробелы покрытия.\n\n" + skill("implementation-and-testing") + "\n\n" + requestText },
   { id: "verification_pre", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "judge_specification", kind: "agent", ...readOnly, inputs: ["specification", "planning", "implementation", "test_engineering", "verification_pre"], timeoutMs: 1200000, onFailure: "continue",
     prompt: judgePrompt("Specification", "specification", "Проверь трассируемость исходных требований и каждого AC к diff. Отмечай пропуски, ослабление критериев и неподтверждённые утверждения."),
@@ -190,7 +197,7 @@ const nodes = [
     jsonSchema: judgeSchema },
   { id: "adjudication", kind: "agent", ...readOnly, inputs: ["judge_specification", "judge_code", "judge_testing", "judge_security", "verification_pre"],
     timeoutMs: 1200000, onFailure: "continue", jsonSchema: adjudicationSchema,
-    prompt: "Ты Adjudicator. Сопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
+    prompt: "Ты Adjudicator.\n\n" + skill("adjudication") + "\n\nСопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
