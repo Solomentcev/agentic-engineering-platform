@@ -12,12 +12,12 @@
 
 ## Решение
 
-- Любой failed обязательный CHECK, отсутствующий required quality_gate или непустой blocking_questions запрещает accept; blocking_questions требует human_review.
+- Любой failed обязательный CHECK, отсутствующий required quality_gate или specification_blocked=true/непустой blocking_questions запрещает accept; это требует human_review.
 - Для изменений поведения required test gate должен быть verified; для исходного кода — применимые lint/SAST/secret_scan; для dependency manifests/lockfiles — dependency_scan; для build/CI — build/policy.
 - Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.
 - Любой critical/high security или correctness finding → human_review, не автоматический revise.
 - Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.
-- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
+- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, specification_blocked=false, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
 - reject — результат выходит за scope или риск нельзя устранить допустимой правкой.
 - accept — каждый обязательный CHECK и quality_gate verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.
 - human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.
