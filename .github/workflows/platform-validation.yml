@@ -105,6 +105,9 @@ jobs:
         run: |
           set -euo pipefail
           jq -e '.properties.tamperChecks.const == true' contracts/acceptance-contract.schema.json >/dev/null
+          jq -e '(.properties.checks.items.required | index("category")) != null and (.properties.checks.items.required | index("required")) != null' contracts/acceptance-contract.schema.json >/dev/null
+          jq -e '.properties.checks.items.properties.category.enum == ["test","lint","build","sast","secret_scan","dependency_scan","policy","custom"]' contracts/acceptance-contract.schema.json >/dev/null
+          jq -e '(.required | index("quality_gates")) != null and .properties.quality_gates.items.required == ["check_id","category","required"]' contracts/task-spec.schema.json >/dev/null
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.args.prefixItems[2].const] | all(. == "--pull=never")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.cwd.const] | all(. == ".")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-input.schema.json >/dev/null
