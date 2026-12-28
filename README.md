@@ -70,6 +70,9 @@ node platform/evaluation/record-release.mjs /absolute/path/to/release-outcome.js
 
 - [WORKFLOW_MVP_SPEC.md](WORKFLOW_MVP_SPEC.md)
 - [AGENT_SKILL_CATALOG.md](AGENT_SKILL_CATALOG.md)
+- [Инструкция workflow](platform/workflow/README.md)
+- [Оценка метрик](platform/evaluation/README.md)
+- [Экспорт release bundle](platform/delivery/README.md)
 - [PROJECT_CHARTER.md](PROJECT_CHARTER.md)
 - [REQUIREMENTS.md](REQUIREMENTS.md)
 - [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md)
