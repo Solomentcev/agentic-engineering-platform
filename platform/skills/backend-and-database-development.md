@@ -1,23 +1,9 @@
 # Skill: backend- и database-разработка
 
-Подключается Implementer по стеку и затронутым компонентам. Объединяет практики Java/Spring backend и разработки с реляционными БД; не создаёт отдельную роль.
+**Подключение:** Implementer при backend/API/SQL/ORM/schema changes.
 
-## Анализ стека
-1. Определи фактические версии языка, runtime, framework, сборки, ORM/драйвера и СУБД. Не предполагай стек по расширению одного файла.
-2. Изучи существующую архитектуру, точки входа, границы модулей, обработку ошибок, транзакции и принятые паттерны.
-3. Проследи реальный поток: API/message/job → validation → business/domain logic → persistence/external effect → response.
+Подтверди версии языка/runtime/framework/build tool/ORM/driver/СУБД по manifests. Проследи API/message/job→validation/auth→domain logic→transaction→persistence/external effect→response. Найди существующие DTO, error handling, transaction boundaries, repository patterns и миграции.
 
-## Java / Spring
-1. Сохраняй API/DTO/serialization/error contracts, если AC не требует обратного.
-2. Для Spring проверяй injection, bean lifecycle, transaction boundaries, validation, security filters и configuration binding в затронутом потоке.
-3. Используй существующие слои и механизмы; не добавляй слой, framework или библиотеку без доказанной необходимости.
+Сохраняй API/serialization/error contracts и совместимость, если AC не требует обратного. Для Spring проверяй DI/bean lifecycle, validation, security chain и transaction boundary в затронутом пути. Для SQL/ORM — параметры, constraints, индексы, N+1 и объём чтения. Для миграций — порядок, совместимость старой/новой версии и recovery. Для concurrency — isolation, locking, lost updates, deadlocks и retry semantics. Не добавляй слой/библиотеку без причины.
 
-## Database
-1. Определи СУБД и её фактические версии/возможности; не подменяй dialect-специфичное поведение другой БД.
-2. Проверяй схему, constraints, индексы, миграции, совместимость развёртывания и порядок применения изменений.
-3. Проверяй SQL/ORM запросы, параметры, динамический SQL, планы/объём чтения и N+1 там, где это затронуто.
-4. Для транзакций оцени atomicity, isolation, locking, lost updates, deadlocks и retry semantics по применимости.
-5. Не удаляй данные и не переписывай историю миграций без явного требования и human approval для рискованных операций.
-
-## Результат
-Минимальный diff в affected_paths; каждый файл связан с PLAN-ID и AC-ID. Отдельно укажи миграции, совместимость, риски и непроверенное. Тесты и запуск подтверждают Test Engineer/verifier; не заявляй о проверках, которые не выполнялись.
+Готовность: минимальный diff, каждый файл связан с PLAN/AC; отдельно указаны миграции, совместимость и непроверенное. Не удаляй данные и не переписывай историю миграций без явного scope и human approval.
