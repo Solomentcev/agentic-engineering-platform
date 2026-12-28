@@ -123,6 +123,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(posted.spec.name, "agentic-engineering-platform");
   assert.deepEqual(posted.spec.isolation, { mode: "worktree", link: [] });
   assert.equal(posted.spec.maxBudgetUsd, 2);
+  assert.equal(posted.spec.maxNodeVisits, 40);
   assert.equal(posted.spec.forum, undefined);
   assert.equal(posted.contract.id, "CONTRACT-001");
   assert.equal(posted.contract.protectTests, true);
@@ -144,11 +145,15 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   const implementer = nodes.find((node) => node.id === "implementation");
   assert.equal(implementer.engine, "codex");
   assert.equal(implementer.sandboxMode, "workspace-write");
+  assert.equal(implementer.continueConversation, true);
+  assert.ok(implementer.inputs.includes("adjudication"));
+  assert.ok(implementer.inputs.includes("judge_security"));
   const judge = nodes.find((node) => node.id === "judge_code");
   assert.equal(judge.engine, "opencode");
   assert.match(judge.prompt, /acceptance_check_mapping/);
   assert.match(nodes.find((node) => node.id === "adjudication").prompt, /CHECK-001/);
   assert.equal(judge.sandboxMode, "read-only");
+  assert.equal(nodes.find((node) => node.id === "test_engineering").continueConversation, true);
 
   const preRouter = nodes.find((node) => node.id === "pre_verification_router");
   assert.equal(preRouter.routes[0].when.type, "verified");
@@ -159,5 +164,9 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   const conditions = decisionRouter.routes[0].when.all;
   assert.ok(conditions.some((condition) => condition.field === "judge_reports.3"));
   assert.ok(conditions.some((condition) => condition.field === "judge_roles.3"));
-  assert.equal(conditions.length, 18);
+  assert.equal(conditions.length, 19);
+  const reviseConditions = decisionRouter.routes[1].when.all;
+  assert.ok(reviseConditions.some((condition) => condition.type === "visits_lt" && condition.node === "implementation" && condition.n === 2));
+  assert.ok(reviseConditions.some((condition) => condition.field === "decision" && condition.value === "revise"));
+  assert.ok(reviseConditions.some((condition) => condition.field === "human_approval_required" && condition.value === false));
 });
