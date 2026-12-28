@@ -105,14 +105,75 @@
                     "const": "command"
                   },
                   "cmd": {
-                    "type": "string",
-                    "minLength": 1
+                    "const": "podman"
                   },
                   "args": {
                     "type": "array",
+                    "minItems": 18,
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "prefixItems": [
+                      {
+                        "const": "run"
+                      },
+                      {
+                        "const": "--rm"
+                      },
+                      {
+                        "const": "--network=none"
+                      },
+                      {
+                        "const": "--read-only"
+                      },
+                      {
+                        "const": "--cap-drop=ALL"
+                      },
+                      {
+                        "const": "--security-opt=no-new-privileges"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--pids-limit=[1-9][0-9]*$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--memory=[1-9][0-9]*[mg]$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--cpus=[1-9][0-9]*$"
+                      },
+                      {
+                        "const": "--userns=keep-id"
+                      },
+                      {
+                        "const": "--tmpfs"
+                      },
+                      {
+                        "const": "/tmp:rw,noexec,nosuid,size=1g"
+                      },
+                      {
+                        "const": "--volume"
+                      },
+                      {
+                        "const": "./:/workspace:rw"
+                      },
+                      {
+                        "const": "--workdir"
+                      },
+                      {
+                        "const": "/workspace"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[^\\s]+@sha256:[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
                   },
                   "cwd": {
                     "type": "string"
@@ -139,14 +200,75 @@
                     "const": "metric"
                   },
                   "cmd": {
-                    "type": "string",
-                    "minLength": 1
+                    "const": "podman"
                   },
                   "args": {
                     "type": "array",
+                    "minItems": 18,
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "prefixItems": [
+                      {
+                        "const": "run"
+                      },
+                      {
+                        "const": "--rm"
+                      },
+                      {
+                        "const": "--network=none"
+                      },
+                      {
+                        "const": "--read-only"
+                      },
+                      {
+                        "const": "--cap-drop=ALL"
+                      },
+                      {
+                        "const": "--security-opt=no-new-privileges"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--pids-limit=[1-9][0-9]*$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--memory=[1-9][0-9]*[mg]$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^--cpus=[1-9][0-9]*$"
+                      },
+                      {
+                        "const": "--userns=keep-id"
+                      },
+                      {
+                        "const": "--tmpfs"
+                      },
+                      {
+                        "const": "/tmp:rw,noexec,nosuid,size=1g"
+                      },
+                      {
+                        "const": "--volume"
+                      },
+                      {
+                        "const": "./:/workspace:rw"
+                      },
+                      {
+                        "const": "--workdir"
+                      },
+                      {
+                        "const": "/workspace"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[^\\s]+@sha256:[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ]
                   },
                   "cwd": {
                     "type": "string"
