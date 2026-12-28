@@ -1,19 +1,13 @@
 # Backend и базы данных
 
-**Применение:** Implementer при изменении API, backend-логики, SQL, ORM, схемы или миграций. Применяй только подтверждённый стек из manifest.
+**Применение:** Implementer при изменении API, backend, SQL/ORM, схемы или миграций. Используй только подтверждённый manifest-ами стек.
 
-## Исследование до изменения
-1. Подтверди язык/runtime/framework/build tool/ORM/driver/СУБД по manifest и CI. Не угадывай версии.
-2. Проследи конкретный маршрут: controller/consumer/job → auth/validation → service/domain → transaction → repository/SQL/external call → response.
-3. Найди существующие DTO, exception mapping, transaction annotations, query conventions, migrations и тестовые аналоги. Проверь вызывающих клиентов и сериализацию.
+1. Подтверди версии языка, framework, build tool, ORM, driver и СУБД. Проследи маршрут: endpoint/consumer/job → auth/validation → service/domain → transaction → repository/SQL/external call → response.
+2. Найди существующие DTO, exception mapping, transaction boundaries, query patterns, migrations и тестовые аналоги. Проверь callers и serialization.
+3. **API:** сохрани методы, поля, nullability, status/error и serialization contracts; breaking change требует отдельного AC и плана совместимости.
+4. **SQL/ORM:** параметры вместо конкатенации; проверь join cardinality, N+1, pagination/order, predicates/indexes, объём чтения и constraints.
+5. **Transactions:** определи атомарную бизнес-операцию, rollback и partial failure. Внешний HTTP-вызов не становится частью DB-транзакции.
+6. **Concurrency:** проверь lost update, unique race, isolation/locking, duplicate execution и idempotency, если путь допускает повторы.
+7. **Migrations:** совместимость старой/новой версии; expand → migrate/backfill → contract; lock/downtime/recovery. Не переписывай применённые миграции и не делай destructive change без human approval.
 
-## Реализация
-- API: сохраняй методы, поля, nullability, status/error formats и serialization; breaking change требует отдельного AC и плана совместимости.
-- Validation: проверяй границы на сервере; не полагайся на UI. Различай отсутствующее, null, пустое и некорректное значение.
-- SQL/ORM: параметры вместо конкатенации; проверь join cardinality, N+1, pagination/order, индексы по фактическим predicates, объём выборки и constraints.
-- Transactions: охвати одной транзакцией только атомарную бизнес-операцию; проверь rollback и внешние эффекты. Не считай вызов внешнего API транзакционным.
-- Concurrency: проверь lost update, unique race, isolation/locking, повтор команды и idempotency key там, где это требуется.
-- Migrations: совместимость старой и новой версии приложения; expand → migrate/backfill → contract. Учитывай lock/downtime/rollback. Не удаляй/переписывай применённую миграцию и не выполняй destructive migration без human approval.
-
-## Приёмка
-Минимальный diff; каждый файл связан с PLAN/AC. Укажи влияние на API/данные, миграцию, обратную совместимость и непроверенные сценарии. Не заявляй о тестах без verifier evidence.
+Приёмка: минимальный diff; PLAN/AC на каждый файл; явно указаны влияние на API/данные, миграция, совместимость и непроверенное.
