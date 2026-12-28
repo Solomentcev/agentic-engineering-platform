@@ -447,7 +447,6 @@
       "id": "implementation",
       "kind": "agent",
       "engine": "codex",
-      "permissionMode": "default",
       "sandboxMode": "workspace-write",
       "continueConversation": true,
       "inputs": [
@@ -470,7 +469,6 @@
       "id": "test_engineering",
       "kind": "agent",
       "engine": "codex",
-      "permissionMode": "default",
       "sandboxMode": "workspace-write",
       "continueConversation": true,
       "inputs": [
