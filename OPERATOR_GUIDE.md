@@ -40,7 +40,7 @@
 
 ## 4. Запуск workflow
 
-Для управления используй отдельную операторскую консоль: `cd operator && opencode`. Каталог содержит локальную конфигурацию MCP для `clawo-mcp` и инструкции `operator/AGENTS.md`. Проверь подключение командой `opencode mcp list`. Не подключай Claw MCP глобально и не передавай его coding agents целевого репозитория: MCP-инструменты Claw дают полномочия запускать и управлять workflow.
+Сначала в отдельном терминале запусти сервер с конфигурацией из репозитория: `cd operator && CLAWO_CONFIG="$PWD/claw-config.json" clawo serve --host 127.0.0.1 --port 18796`. Затем во втором терминале открой операторскую консоль: `cd operator && opencode`; проверь подключение командой `opencode mcp list`. Каталог содержит локальную конфигурацию MCP для `clawo-mcp` и инструкции `operator/AGENTS.md`. Не подключай Claw MCP глобально и не передавай его coding agents целевого репозитория: MCP-инструменты Claw дают полномочия запускать и управлять workflow.
 
 Workflow запускается штатным MCP-инструментом Claw `workflow_start`. В `spec` передаётся содержимое `platform/workflow/workflow.json` с двумя дополнительными корневыми полями:
 
