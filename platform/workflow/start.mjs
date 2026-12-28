@@ -172,8 +172,9 @@ const judgeSchema = schema("judge-report.schema.json");
 const adjudicationSchema = schema("adjudication.schema.json");
 const readOnly = { engine: readEngine, permissionMode: "default", sandboxMode: "read-only" };
 const writable = { engine: writeEngine, permissionMode: "default", sandboxMode: "workspace-write" };
+const reportIdForRole = (role) => "judge-" + role.replace(/_/g, "-") + "-" + task.task_id.replace(/[^a-zA-Z0-9._:-]/g, "-");
 function judgePrompt(role, roleValue, focus) {
-  const reportId = "judge-" + roleValue + "-" + task.task_id.replace(/[^a-zA-Z0-9._:-]/g, "-");
+  const reportId = reportIdForRole(roleValue);
   return [
     "Ты независимый " + role + " Judge. Не исправляй файлы и не запускай команды.",
     skill("independent-review"),
@@ -212,7 +213,7 @@ const nodes = [
     jsonSchema: judgeSchema },
   { id: "adjudication", kind: "agent", ...readOnly, inputs: ["judge_specification", "judge_code", "judge_testing", "judge_security", "verification_pre"],
     timeoutMs: 1200000, onFailure: "continue", jsonSchema: adjudicationSchema,
-    prompt: "Ты Adjudicator. schema_version=1.0; task_id=" + task.task_id + "; evaluated_revision=" + head + ".\n\n" + skill("adjudication") + "\n\nСопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
+    prompt: "Ты Adjudicator. schema_version=1.0; task_id=" + task.task_id + "; evaluated_revision=" + head + "; judge_reports в точном порядке: " + [reportIdForRole("specification"), reportIdForRole("architecture_code"), reportIdForRole("testing"), reportIdForRole("security")].join(", ") + ".\n\n" + skill("adjudication") + "\n\nСопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Сопоставь результаты предварительного запуска неизменяемого acceptance contract (verification_pre) и четыре независимых Judge-отчёта. Если предварительная проверка не verified или любой Judge отсутствует/не прошёл, decision не может быть accept. Финальный verifier повторно запустит тот же контракт после Judge и арбитража. Верни report_id всех четырёх Judge и judge_roles ровно: specification, architecture_code, testing, security. evidence_refs должны ссылаться только на реально переданные judge-report IDs, evidence bundle или путь:строки.\n\n" + requestText },
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
@@ -229,7 +230,11 @@ const nodes = [
       { type: "structured_eq", node: "adjudication", field: "judge_roles.0", value: "specification" },
       { type: "structured_eq", node: "adjudication", field: "judge_roles.1", value: "architecture_code" },
       { type: "structured_eq", node: "adjudication", field: "judge_roles.2", value: "testing" },
-      { type: "structured_eq", node: "adjudication", field: "judge_roles.3", value: "security" }
+      { type: "structured_eq", node: "adjudication", field: "judge_roles.3", value: "security" },
+      { type: "structured_eq", node: "adjudication", field: "judge_reports.0", value: reportIdForRole("specification") },
+      { type: "structured_eq", node: "adjudication", field: "judge_reports.1", value: reportIdForRole("architecture_code") },
+      { type: "structured_eq", node: "adjudication", field: "judge_reports.2", value: reportIdForRole("testing") },
+      { type: "structured_eq", node: "adjudication", field: "judge_reports.3", value: reportIdForRole("security") }
     ]}, to: "approval_gate" }],
     default: "exception_gate" },
   { id: "approval_gate", kind: "human_gate",
