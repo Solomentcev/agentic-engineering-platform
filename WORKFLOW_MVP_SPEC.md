@@ -86,11 +86,11 @@
                   |                                        |
                   v                                        |
              decision_router                               |
-             /      |          \                           |
-     accept+verified revise+security pass             other |
-         |        + budget < 2 cycles                    |  |
-         v                 |                             v  |
-   approval_gate           +-----------------------------+ exception_gate
+          /         |                                     |
+ accept + verified  revise + security  other                |
+       |            pass + budget      |                    |
+       v                 |             v                    |
+ approval_gate           +----------> implementation   exception_gate
 ~~~
 
 Четыре Judge — отдельные узлы Claw типа `agent`, каждый со своей ролью, входами, Skill, полномочиями и JSON-отчётом. В первой конфигурации они выполняются последовательно, чтобы не перегружать ограниченный контекст и локальные ресурсы. Fan-out не используется.
@@ -108,7 +108,6 @@
 | `implementation` | `agent` | Спецификация, план и Project Context | Изменения кода и отчёт | OS sandbox workspace-write; без запуска команд проекта на хосте |
 | `test_engineering` | `agent` | Спецификация, план, реализация | Тестовые изменения и связь тестов с AC | OS sandbox workspace-write; после узла нет других пишущих агентов |
 | `verification_pre` | `verifier` | Caller-owned contract | Предварительные свидетельства и вердикт | Command/metric через rootless Podman; file/diff_policy — read-only |
-| `pre_verification_router` | `router` | Вердикт `verification_pre` | Только verified → Judge; иначе exception gate | Проверяет verdict немедленно, до последующих agent-узлов |
 | `judge_specification` | `agent` | Спецификация, diff, AC, предварительные свидетельства | Judge report, роль `specification` | Read-only, отдельный контекст |
 | `judge_code` | `agent` | План, архитектурный контекст, diff, предварительные свидетельства | Judge report, роль `architecture_code` | Read-only, отдельный контекст |
 | `judge_testing` | `agent` | AC, тесты, результаты предварительной проверки | Judge report, роль `testing` | Read-only, отдельный контекст |
