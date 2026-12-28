@@ -142,6 +142,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -s platform/evaluations/skill-quality-cases.md
+          test "$(grep -c '^## SKILL-EVAL-' platform/evaluations/skill-quality-cases.md)" -ge 7
           file=platform/workflow/workflow.json
           for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication backend-and-database-development ci-cd-engineering observability-engineering test-engineering; do
             test -s "platform/skills/$skill.md"
