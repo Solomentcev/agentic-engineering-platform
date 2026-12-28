@@ -10,7 +10,7 @@
 
 ## Входной файл
 
-`task-input.json`:
+`task-input.json` должен соответствовать `contracts/task-input.schema.json`:
 
 ```json
 {
@@ -38,7 +38,7 @@
 
 ## Контракт приёмки
 
-Формат описан в `contracts/acceptance-contract.schema.json`. Поддерживаются только `command`, `metric`, `file` и `diff_policy`.
+Формат описан в `contracts/acceptance-contract.schema.json`. Входной файл task-input.json отдельно описан в `contracts/task-input.schema.json`. Поддерживаются только `command`, `metric`, `file` и `diff_policy`.
 
 - `command` и `metric` запускаются через rootless Podman.
 - `file` и `diff_policy` — read-only проверки Claw.
