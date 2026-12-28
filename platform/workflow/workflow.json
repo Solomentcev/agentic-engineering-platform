@@ -19,7 +19,203 @@
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
       "prompt": "Ты Specification Agent. Используй структурированную постановку из task_intake и caller-owned acceptance contract. Сформируй проверяемую спецификацию. Точно скопируй task_id, title, repository.url, repository.revision в repository.base_ref, acceptance_contract_id, acceptance_criteria, verification_details и human_approval_required; objective сформулируй из description. Заполни scope, constraints, risk_level; assumptions перечисли отдельно. Не выдумывай требований и CHECK-ID. Верни структурированный результат строго по contracts/task-spec.schema.json. Если данных недостаточно, явно зафиксируй блокировку; ничего не изменяй.",
-      "jsonSchema": "contracts/task-spec.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/task-spec.schema.json",
+        "title": "Engineering Task Specification",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "title",
+          "objective",
+          "repository",
+          "scope",
+          "constraints",
+          "acceptance_contract_id",
+          "acceptance_criteria",
+          "risk_level",
+          "human_approval_required"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "objective": {
+            "type": "string",
+            "minLength": 1
+          },
+          "repository": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "base_ref"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "base_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "working_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "in_scope",
+              "out_of_scope"
+            ],
+            "properties": {
+              "in_scope": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "out_of_scope": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "description",
+                "verification"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^AC-[0-9]{3,}$"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "verification": {
+                  "enum": [
+                    "automated",
+                    "manual",
+                    "judge"
+                  ]
+                },
+                "verification_details": {
+                  "type": "string"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "verification": {
+                        "const": "automated"
+                      }
+                    },
+                    "required": [
+                      "verification"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "verification_details"
+                    ],
+                    "properties": {
+                      "verification_details": {
+                        "type": "string",
+                        "pattern": "CHECK-[0-9]{3,}"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "risk_level": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "human_approval_required": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptance_contract_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "risk_level": {
+                  "enum": [
+                    "high",
+                    "critical"
+                  ]
+                }
+              },
+              "required": [
+                "risk_level"
+              ]
+            },
+            "then": {
+              "properties": {
+                "human_approval_required": {
+                  "const": true
+                }
+              }
+            }
+          }
+        ]
+      },
       "appendSystemPrompt": "# Skill: инженерия требований\n\n## Назначение\nПреобразовать постановку задачи в однозначный проверяемый контракт. Сохранять смысл требований вызывающей стороны и не подменять его предположениями агента.\n\n## Порядок работы\n1. Раздели исходные сведения на требования, ограничения, допущения и вопросы.\n2. Для каждого требования определи наблюдаемый результат и связь с acceptance criteria.\n3. Проверь, что критерии приёмки конкретны, проверяемы и не дублируют друг друга.\n4. Отметь противоречия, отсутствующие данные и риски.\n5. Сохрани исходные формулировки и идентификаторы критериев. Не ослабляй критерии ради удобства реализации.\n\n## Запрещено\n- Придумывать поведение системы, структуру репозитория, сроки или ограничения.\n- Добавлять критерии приёмки, не вытекающие из постановки.\n- Изменять или заменять caller-owned acceptance contract.\n- Скрывать неопределённость формулировкой «сделать как принято».\n\n## Результат\nСтруктурированная спецификация, трассируемая к исходной задаче, с явными ограничениями, рисками, допущениями и блокирующими вопросами."
     },
     {
@@ -33,7 +229,108 @@
       ],
       "timeoutMs": 1200000,
       "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий. Верни структурированный результат строго по contracts/implementation-plan.schema.json.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/repository-analysis-and-planning.md.",
-      "jsonSchema": "contracts/implementation-plan.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/implementation-plan.schema.json",
+        "title": "Implementation Plan",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "repository_revision",
+          "tasks",
+          "execution_order"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "repository_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tasks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "description",
+                "depends_on",
+                "acceptance_criteria"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^PLAN-[0-9]{3,}$"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "role": {
+                  "enum": [
+                    "implementer",
+                    "researcher",
+                    "reviewer"
+                  ]
+                },
+                "depends_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "uniqueItems": true
+                },
+                "affected_paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "acceptance_criteria": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^AC-[0-9]{3,}$"
+                  },
+                  "minItems": 1
+                },
+                "risk_level": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ]
+                }
+              }
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "execution_order": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^PLAN-[0-9]{3,}$"
+            }
+          }
+        }
+      },
       "appendSystemPrompt": "# Skill: анализ репозитория и планирование\n\n## Назначение\nИсследовать точную ревизию целевого репозитория и подготовить минимальный реализуемый план.\n\n## Порядок работы\n1. Работай только с переданным commit SHA; не подменяй его текущей веткой.\n2. Найди релевантные модули, тесты, конфигурацию, архитектурные соглашения и существующие решения.\n3. Перед предложением нового компонента проверь, нет ли уже подходящего механизма.\n4. Свяжи каждую задачу плана с существующими AC.\n5. Укажи зависимости, затрагиваемые пути, риски и непроверенные предположения.\n6. Для ограниченного запуска выбери одну небольшую задачу реализации.\n\n## Запрещено\n- Изменять файлы или запускать команды.\n- Предлагать переписывание архитектуры без необходимости.\n- Выдумывать пути, API, классы, команды или зависимости.\n- Включать несвязанный рефакторинг, косметическую очистку и обновление зависимостей.\n\n## Результат\nКраткая карта релевантной части репозитория и план с одной ограниченной задачей, зависимостями, затрагиваемыми областями и рисками."
     },
     {
@@ -104,7 +401,171 @@
       ],
       "timeoutMs": 1200000,
       "onFailure": "continue",
-      "jsonSchema": "contracts/judge-report.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/judge-report.schema.json",
+        "title": "Independent Judge Report",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "report_id",
+          "judge_role",
+          "evaluated_revision",
+          "verdict",
+          "criteria_assessments",
+          "findings"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "judge_role": {
+            "enum": [
+              "specification",
+              "architecture_code",
+              "testing",
+              "security"
+            ]
+          },
+          "judge_model": {
+            "type": "string"
+          },
+          "evaluated_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "revise",
+              "fail",
+              "insufficient_evidence"
+            ]
+          },
+          "criteria_assessments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "criterion_id",
+                "result",
+                "rationale"
+              ],
+              "properties": {
+                "criterion_id": {
+                  "type": "string",
+                  "pattern": "^AC-[0-9]{3,}$"
+                },
+                "result": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "not_applicable",
+                    "insufficient_evidence"
+                  ]
+                },
+                "rationale": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "severity",
+                "category",
+                "description",
+                "evidence_refs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ]
+                },
+                "category": {
+                  "enum": [
+                    "correctness",
+                    "architecture",
+                    "testing",
+                    "security",
+                    "maintainability",
+                    "requirements"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "recommendation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report_id": {
+            "type": "string",
+            "pattern": "^judge-[A-Za-z0-9._:-]+$"
+          }
+        }
+      },
       "prompt": "Ты независимый Specification Judge. Проверь соответствие исходной задаче, требованиям и каждому acceptance criterion. Ищи пропуски, изменение требований, неподтверждённые утверждения. Верни структурированный Judge Report. При недостатке доказательств укажи insufficient_evidence. Не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=specification, report_id=judge-specification, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md. Сверяй automated AC и CHECK-ID по verification_details из task_intake/specification с результатами verification_pre; evidence ID и report ID не выдумывай.",
       "appendSystemPrompt": "# Skill: независимая инженерная проверка\n\n## Назначение\nПровести независимую проверку результата по своей роли, не доверяя самоотчётам Implementer и Test Engineer.\n\n## Порядок работы\n1. Проверь точную ревизию, diff и релевантный исходный контекст.\n2. Для каждого AC сформируй отдельную оценку; не пропускай критерии. Если оценка невозможна, используй insufficient_evidence.\n3. Сопоставь результат с исходными AC и доступными свидетельствами.\n4. Для каждого замечания укажи конкретный файл и строки либо реальный идентификатор свидетельства.\n5. Разделяй подтверждённый дефект, риск, рекомендацию и недостаток свидетельств.\n6. Укажи severity и влияние на корректность/эксплуатацию.\n7. Если доказательств недостаточно, используй verdict insufficient_evidence, а не догадку.\n\n## Запрещено\n- Изменять проверяемые файлы, тесты, контракт или отчёты.\n- Запускать команды или пытаться получить полномочия исполнителя.\n- Считать отсутствие замечаний доказательством корректности.\n- Создавать фиктивные evidence ID или ссылаться на несуществующие файлы.\n\n## Результат\nОтдельный структурированный Judge report для своей роли с verdict, оценкой AC, findings, severity, источниками и ограничениями проверки."
     },
@@ -122,7 +583,171 @@
       ],
       "timeoutMs": 1200000,
       "onFailure": "continue",
-      "jsonSchema": "contracts/judge-report.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/judge-report.schema.json",
+        "title": "Independent Judge Report",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "report_id",
+          "judge_role",
+          "evaluated_revision",
+          "verdict",
+          "criteria_assessments",
+          "findings"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "judge_role": {
+            "enum": [
+              "specification",
+              "architecture_code",
+              "testing",
+              "security"
+            ]
+          },
+          "judge_model": {
+            "type": "string"
+          },
+          "evaluated_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "revise",
+              "fail",
+              "insufficient_evidence"
+            ]
+          },
+          "criteria_assessments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "criterion_id",
+                "result",
+                "rationale"
+              ],
+              "properties": {
+                "criterion_id": {
+                  "type": "string",
+                  "pattern": "^AC-[0-9]{3,}$"
+                },
+                "result": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "not_applicable",
+                    "insufficient_evidence"
+                  ]
+                },
+                "rationale": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "severity",
+                "category",
+                "description",
+                "evidence_refs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ]
+                },
+                "category": {
+                  "enum": [
+                    "correctness",
+                    "architecture",
+                    "testing",
+                    "security",
+                    "maintainability",
+                    "requirements"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "recommendation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report_id": {
+            "type": "string",
+            "pattern": "^judge-[A-Za-z0-9._:-]+$"
+          }
+        }
+      },
       "prompt": "Ты независимый Architecture & Code Judge. Проверь корректность реализации, архитектурную согласованность, сопровождаемость, обработку ошибок, совместимость и соответствие соглашениям репозитория. Оцени каждый acceptance criterion. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=architecture_code, report_id=judge-architecture-code, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md. Сверяй automated AC и CHECK-ID по verification_details из task_intake/specification с результатами verification_pre; evidence ID и report ID не выдумывай.",
       "appendSystemPrompt": "# Skill: независимая инженерная проверка\n\n## Назначение\nПровести независимую проверку результата по своей роли, не доверяя самоотчётам Implementer и Test Engineer.\n\n## Порядок работы\n1. Проверь точную ревизию, diff и релевантный исходный контекст.\n2. Для каждого AC сформируй отдельную оценку; не пропускай критерии. Если оценка невозможна, используй insufficient_evidence.\n3. Сопоставь результат с исходными AC и доступными свидетельствами.\n4. Для каждого замечания укажи конкретный файл и строки либо реальный идентификатор свидетельства.\n5. Разделяй подтверждённый дефект, риск, рекомендацию и недостаток свидетельств.\n6. Укажи severity и влияние на корректность/эксплуатацию.\n7. Если доказательств недостаточно, используй verdict insufficient_evidence, а не догадку.\n\n## Запрещено\n- Изменять проверяемые файлы, тесты, контракт или отчёты.\n- Запускать команды или пытаться получить полномочия исполнителя.\n- Считать отсутствие замечаний доказательством корректности.\n- Создавать фиктивные evidence ID или ссылаться на несуществующие файлы.\n\n## Результат\nОтдельный структурированный Judge report для своей роли с verdict, оценкой AC, findings, severity, источниками и ограничениями проверки."
     },
@@ -140,7 +765,171 @@
       ],
       "timeoutMs": 1200000,
       "onFailure": "continue",
-      "jsonSchema": "contracts/judge-report.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/judge-report.schema.json",
+        "title": "Independent Judge Report",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "report_id",
+          "judge_role",
+          "evaluated_revision",
+          "verdict",
+          "criteria_assessments",
+          "findings"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "judge_role": {
+            "enum": [
+              "specification",
+              "architecture_code",
+              "testing",
+              "security"
+            ]
+          },
+          "judge_model": {
+            "type": "string"
+          },
+          "evaluated_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "revise",
+              "fail",
+              "insufficient_evidence"
+            ]
+          },
+          "criteria_assessments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "criterion_id",
+                "result",
+                "rationale"
+              ],
+              "properties": {
+                "criterion_id": {
+                  "type": "string",
+                  "pattern": "^AC-[0-9]{3,}$"
+                },
+                "result": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "not_applicable",
+                    "insufficient_evidence"
+                  ]
+                },
+                "rationale": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "severity",
+                "category",
+                "description",
+                "evidence_refs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ]
+                },
+                "category": {
+                  "enum": [
+                    "correctness",
+                    "architecture",
+                    "testing",
+                    "security",
+                    "maintainability",
+                    "requirements"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "recommendation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report_id": {
+            "type": "string",
+            "pattern": "^judge-[A-Za-z0-9._:-]+$"
+          }
+        }
+      },
       "prompt": "Ты независимый Testing Judge. Проверь качество и полноту тестов, связь тестов с acceptance criteria, негативные и граничные сценарии, достоверность результатов verifier и пробелы покрытия. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=testing, report_id=judge-testing, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md. Сверяй automated AC и CHECK-ID по verification_details из task_intake/specification с результатами verification_pre; evidence ID и report ID не выдумывай.",
       "appendSystemPrompt": "# Skill: независимая инженерная проверка\n\n## Назначение\nПровести независимую проверку результата по своей роли, не доверяя самоотчётам Implementer и Test Engineer.\n\n## Порядок работы\n1. Проверь точную ревизию, diff и релевантный исходный контекст.\n2. Для каждого AC сформируй отдельную оценку; не пропускай критерии. Если оценка невозможна, используй insufficient_evidence.\n3. Сопоставь результат с исходными AC и доступными свидетельствами.\n4. Для каждого замечания укажи конкретный файл и строки либо реальный идентификатор свидетельства.\n5. Разделяй подтверждённый дефект, риск, рекомендацию и недостаток свидетельств.\n6. Укажи severity и влияние на корректность/эксплуатацию.\n7. Если доказательств недостаточно, используй verdict insufficient_evidence, а не догадку.\n\n## Запрещено\n- Изменять проверяемые файлы, тесты, контракт или отчёты.\n- Запускать команды или пытаться получить полномочия исполнителя.\n- Считать отсутствие замечаний доказательством корректности.\n- Создавать фиктивные evidence ID или ссылаться на несуществующие файлы.\n\n## Результат\nОтдельный структурированный Judge report для своей роли с verdict, оценкой AC, findings, severity, источниками и ограничениями проверки."
     },
@@ -158,7 +947,171 @@
       ],
       "timeoutMs": 1200000,
       "onFailure": "continue",
-      "jsonSchema": "contracts/judge-report.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/judge-report.schema.json",
+        "title": "Independent Judge Report",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "report_id",
+          "judge_role",
+          "evaluated_revision",
+          "verdict",
+          "criteria_assessments",
+          "findings"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "judge_role": {
+            "enum": [
+              "specification",
+              "architecture_code",
+              "testing",
+              "security"
+            ]
+          },
+          "judge_model": {
+            "type": "string"
+          },
+          "evaluated_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "revise",
+              "fail",
+              "insufficient_evidence"
+            ]
+          },
+          "criteria_assessments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "criterion_id",
+                "result",
+                "rationale"
+              ],
+              "properties": {
+                "criterion_id": {
+                  "type": "string",
+                  "pattern": "^AC-[0-9]{3,}$"
+                },
+                "result": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "not_applicable",
+                    "insufficient_evidence"
+                  ]
+                },
+                "rationale": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "severity",
+                "category",
+                "description",
+                "evidence_refs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ]
+                },
+                "category": {
+                  "enum": [
+                    "correctness",
+                    "architecture",
+                    "testing",
+                    "security",
+                    "maintainability",
+                    "requirements"
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "recommendation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report_id": {
+            "type": "string",
+            "pattern": "^judge-[A-Za-z0-9._:-]+$"
+          }
+        }
+      },
       "prompt": "Ты независимый Security Judge. Проверь уязвимости, секреты, зависимости, опасные команды, сетевые и файловые границы, обход ограничений и supply-chain риски. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=security, report_id=judge-security, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md, platform/skills/security-review.md. Сверяй automated AC и CHECK-ID по verification_details из task_intake/specification с результатами verification_pre; evidence ID и report ID не выдумывай.",
       "appendSystemPrompt": "# Skill: независимая инженерная проверка\n\n## Назначение\nПровести независимую проверку результата по своей роли, не доверяя самоотчётам Implementer и Test Engineer.\n\n## Порядок работы\n1. Проверь точную ревизию, diff и релевантный исходный контекст.\n2. Для каждого AC сформируй отдельную оценку; не пропускай критерии. Если оценка невозможна, используй insufficient_evidence.\n3. Сопоставь результат с исходными AC и доступными свидетельствами.\n4. Для каждого замечания укажи конкретный файл и строки либо реальный идентификатор свидетельства.\n5. Разделяй подтверждённый дефект, риск, рекомендацию и недостаток свидетельств.\n6. Укажи severity и влияние на корректность/эксплуатацию.\n7. Если доказательств недостаточно, используй verdict insufficient_evidence, а не догадку.\n\n## Запрещено\n- Изменять проверяемые файлы, тесты, контракт или отчёты.\n- Запускать команды или пытаться получить полномочия исполнителя.\n- Считать отсутствие замечаний доказательством корректности.\n- Создавать фиктивные evidence ID или ссылаться на несуществующие файлы.\n\n## Результат\nОтдельный структурированный Judge report для своей роли с verdict, оценкой AC, findings, severity, источниками и ограничениями проверки.\n\n# Skill: анализ безопасности\n\n## Назначение\nПроверить изменение с позиции угроз, границ доверия и минимально необходимых полномочий.\n\n## Области проверки\n- Валидация входных данных, инъекции и небезопасная десериализация.\n- Аутентификация, авторизация, контроль доступа и утечки данных.\n- Секреты, токены, ключи, журналы и обработка ошибок.\n- Уязвимые зависимости, небезопасные настройки и цепочка поставки.\n- Файловые операции, обход каталогов, временные файлы и права.\n- Сетевой доступ, SSRF, внутренние адреса и metadata endpoints.\n- Изменения тестов/проверок, обход security gates и расширение полномочий.\n\n## Порядок работы\n1. Определи активы, границы доверия и доступные атакующему входы.\n2. Проследи путь данных до чувствительных операций.\n3. Подтверждай findings конкретным кодом, конфигурацией или свидетельством.\n4. Укажи предпосылки эксплуатации и возможное влияние.\n5. Различай подтверждённую уязвимость и область, которую невозможно проверить.\n\n## Запрещено\n- Изменять код, настройки безопасности или секреты.\n- Запускать exploit/payload и команды проекта.\n- Объявлять уязвимость без проверяемого основания.\n- Считать отсутствие очевидной проблемы доказательством безопасности.\n\n## Результат\nНезависимый Security Judge report с severity, условиями эксплуатации, источниками и ограничениями анализа."
     },
@@ -178,7 +1131,187 @@
       ],
       "timeoutMs": 1200000,
       "onFailure": "continue",
-      "jsonSchema": "contracts/adjudication.schema.json",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/adjudication.schema.json",
+        "title": "Judge Adjudication",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "task_id",
+          "evaluated_revision",
+          "decision",
+          "judge_reports",
+          "rationale",
+          "blocking_findings",
+          "evidence_refs",
+          "judge_roles",
+          "human_approval_required"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evaluated_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "enum": [
+              "accept",
+              "revise",
+              "reject",
+              "human_review"
+            ]
+          },
+          "judge_reports": {
+            "type": "array",
+            "minItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^judge-[A-Za-z0-9._:-]+$"
+            },
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "agreements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disagreements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blocking_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "human_approval_required": {
+            "type": "boolean"
+          },
+          "human_approval_reason": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "judge_roles": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "specification",
+                "architecture_code",
+                "testing",
+                "security"
+              ]
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "decision": {
+                  "const": "human_review"
+                }
+              },
+              "required": [
+                "decision"
+              ]
+            },
+            "then": {
+              "required": [
+                "human_approval_required",
+                "human_approval_reason"
+              ],
+              "properties": {
+                "human_approval_required": {
+                  "const": true
+                },
+                "human_approval_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "human_approval_required": {
+                  "const": true
+                }
+              },
+              "required": [
+                "human_approval_required"
+              ]
+            },
+            "then": {
+              "required": [
+                "human_approval_reason"
+              ],
+              "properties": {
+                "human_approval_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "decision": {
+                  "enum": [
+                    "accept",
+                    "revise",
+                    "reject"
+                  ]
+                }
+              },
+              "required": [
+                "decision"
+              ]
+            },
+            "then": {
+              "properties": {
+                "human_approval_required": {
+                  "const": false
+                }
+              }
+            }
+          }
+        ]
+      },
       "prompt": "Ты Adjudicator. Сопоставь четыре независимых Judge Report и предварительные evidence. Учитывай task-spec.human_approval_required: если он true, выбери decision=human_review, выставь human_approval_required=true и непустой human_approval_reason; accept/revise/reject в этом случае запрещены. Не используй простое голосование большинством. accept допустим только при наличии всех четырёх валидных отчётов, pass по всем критериям, отсутствии блокирующих разногласий и high/critical findings, успешной предварительной проверке и human_approval_required=false. revise допустим только для исправимых замечаний при четырёх валидных отчётах, verdict Security Judge=pass, достаточных evidence, отсутствии high/critical и human_approval_required=false. При high/critical, провале Security Judge, существенном разногласии или недостатке evidence выбери human_review, установи human_approval_required=true и непустой human_approval_reason. reject используй для выхода за границы задачи или неприемлемого риска. judge_reports должны быть ровно [judge-specification, judge-architecture-code, judge-testing, judge-security], judge_roles — ровно [specification, architecture_code, testing, security].",
       "appendSystemPrompt": "# Skill: арбитраж инженерных результатов\n\n## Назначение\nСопоставить четыре независимых Judge report и предварительные результаты verifier, сформировать решение по формальным правилам.\n\n## Обязательные входы\n- Specification Judge.\n- Architecture & Code Judge.\n- Testing Judge.\n- Security Judge.\n- Результат предварительного запуска caller-owned acceptance contract.\n- Идентификаторы задачи, контракта и проверяемой ревизии.\n\n## Правила решения\n- Если спецификация указывает human_approval_required=true, выбери decision=human_review, сохрани human_approval_required=true и непустой human_approval_reason; accept/revise/reject запрещены, автоматический approval/delivery недопустим.\n- Отсутствующий, невалидный или относящийся к другой ревизии отчёт не считается pass.\n- Не использовать голосование большинством.\n- Любой провал обязательной проверки исключает accept.\n- Любой high/critical finding исключает accept.\n- Любой high/critical finding, провал Security Judge, существенное разногласие или недостаток свидетельств требует human_review и human_approval_required=true и непустой human_approval_reason. Для accept, revise и reject поле human_approval_required должно быть false.\n- revise допустим только для исправимых замечаний при четырёх валидных отчётах, verdict Security Judge=pass, отсутствии high/critical и human_approval_required=false. Реализация и тесты получают предыдущие Judge/Adjudicator/Verifier outputs; workflow допускает не более двух циклов исправлений.\n- reject используется для выхода за границы задачи или неприемлемого риска.\n- accept допустим только при четырёх валидных отчётах со статусом pass, отсутствии блокирующих findings, human_approval_required=false и успешной предварительной проверке.\n- Финальный verifier повторно проверяет тот же неизменённый контракт после арбитража; Router пропускает к approval только при его verified и решении accept.\n\n## Запрещено\n- Переписывать Judge report или менять контракт/проверки.\n- Придумывать evidence ID, report ID или результаты.\n- Снимать блокировку на основании большинства голосов.\n- Считать человеческое ознакомление с исключением разрешением на доставку.\n\n## Результат\nСтруктурированное решение с четырьмя ролями и report ID, совпадениями/разногласиями, блокирующими замечаниями, свидетельствами и обоснованием."
     },
