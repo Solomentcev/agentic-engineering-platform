@@ -1,6 +1,9 @@
 {
   "name": "agentic-engineering-platform",
-  "isolation": "worktree",
+  "isolation": {
+    "mode": "worktree",
+    "link": []
+  },
   "forum": true,
   "maxNodeVisits": 30,
   "nodes": [
@@ -16,7 +19,8 @@
       "permissionMode": "plan",
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
-      "prompt": "Ты Specification Agent. На основе исходной задачи из форума запуска подготовь проверяемую спецификацию: цель, требования, acceptance criteria, ограничения, риски, допущения и вопросы. Не выдумывай отсутствующие требования. Свяжи каждый критерий с проверкой из caller-owned acceptance contract. Если данных недостаточно, явно зафиксируй блокировку. Ничего не изменяй."
+      "prompt": "Ты Specification Agent. На основе исходной задачи из форума запуска подготовь проверяемую спецификацию: цель, требования, acceptance criteria, ограничения, риски, допущения и вопросы. Не выдумывай отсутствующие требования. Свяжи каждый критерий с проверкой из caller-owned acceptance contract. Если данных недостаточно, явно зафиксируй блокировку. Ничего не изменяй. Верни структурированный результат строго по contracts/task-spec.schema.json.",
+      "jsonSchema": "contracts/task-spec.schema.json"
     },
     {
       "id": "planning",
@@ -28,7 +32,8 @@
         "specification"
       ],
       "timeoutMs": 1200000,
-      "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий."
+      "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий. Верни структурированный результат строго по contracts/implementation-plan.schema.json.",
+      "jsonSchema": "contracts/implementation-plan.schema.json"
     },
     {
       "id": "implementation",
