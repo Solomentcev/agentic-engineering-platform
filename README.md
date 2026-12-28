@@ -26,12 +26,12 @@
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
 | `OPERATOR_GUIDE.md` | Запуск, контроль, восстановление и доставка для оператора |
-| `operator/` | Изолированная OpenCode-консоль управления Claw MCP, настройка Claw/Dashboard и защита `main` |
+| `operator/` | Изолированная OpenCode-консоль управления Claw MCP и руководство по Dashboard |
 | `.github/workflows/` | Проверка JSON и схем |
 
 ## Использование
 
-Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: в объект `spec` добавляются `cwd` целевого checkout и `contract` вызывающей стороны. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md). Настройка default engine — `bash operator/configure-claw.sh`; эксплуатация Dashboard — [operator/DASHBOARD_GUIDE.md](operator/DASHBOARD_GUIDE.md).
+Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: в объект `spec` добавляются `cwd` целевого checkout и `contract` вызывающей стороны. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md). Настройка Claw выполняется его штатным CLI; эксплуатация Dashboard описана в [operator/DASHBOARD_GUIDE.md](operator/DASHBOARD_GUIDE.md).
 
 Claw создаёт отдельную ветку `clawo/<runId>` при `isolation: "worktree"`, сохраняет состояние и evidence. После human approval интеграция изменений остаётся отдельным действием человека. Платформа не выполняет push, merge или deploy.
 
@@ -45,4 +45,4 @@ Claw хранит runtime-сведения о запусках, длительн
 
 ## Состояние репозитория
 
-В GitHub осталась только ветка `main`. Статический CI проходит на текущей конфигурации, но локальный Claw run и preflight rootless Podman ещё не выполнены. Защита ветки не включена (`protected=false`). Для включения PR-only, обязательного успешного `static-validation`, запрета force-push и удаления `main` подготовлен `operator/protect-main.sh`. Сначала просмотри параметры командой `bash operator/protect-main.sh`, затем примени `bash operator/protect-main.sh --apply` из локального checkout под GitHub-аккаунтом с правами администратора. Скрипт не перезаписывает уже существующую защиту. До его запуска `protected=false` остаётся фактическим состоянием.
+В GitHub осталась только ветка `main`. Статический CI проходит на последней подтверждённой конфигурации, но локальный Claw run и preflight rootless Podman ещё не выполнены. Защита ветки не включена (`protected=false`); её необходимо настроить в GitHub Repository Settings с обязательным успешным `static-validation`, запретом force-push и удаления `main`. До фактического применения правил ветка остаётся незащищённой.
