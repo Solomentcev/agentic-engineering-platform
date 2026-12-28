@@ -151,7 +151,7 @@
                         "const": "--tmpfs"
                       },
                       {
-                        "const": "/tmp:rw,noexec,nosuid,size=1g"
+                        "const": "/tmp:rw,nosuid,size=1g"
                       },
                       {
                         "const": "--volume"
@@ -246,7 +246,7 @@
                         "const": "--tmpfs"
                       },
                       {
-                        "const": "/tmp:rw,noexec,nosuid,size=1g"
+                        "const": "/tmp:rw,nosuid,size=1g"
                       },
                       {
                         "const": "--volume"
