@@ -19,6 +19,6 @@
 - task_id, acceptance_contract_id/id, repository.url и repository.revision должны совпадать.
 - acceptance_criteria должны совпадать посимвольно.
 - Каждый automated AC должен ссылаться на существующий CHECK-ID.
-- Каждый check должен ссылаться на один или несколько AC через criterion_ids.
+- Каждый check должен ссылаться на один или несколько AC через criterion_ids. Для code changes включай применимые lint/SAST/secret_scan; для dependency changes — dependency_scan; для build/CI — build/policy. Отсутствие применимого required gate не позволяет автоматически принять результат.
 - Контракт создаётся и фиксируется до запуска агентов; Implementer и Test Engineer не имеют права менять его.
 - Команды command/metric выполняются только внутри rootless Podman/VM. До закрытия No-Go из WORKFLOW_MVP_SPEC.md не запускай недоверенный код.
