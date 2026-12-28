@@ -1,0 +1,26 @@
+# Локальные секреты и учётные данные
+.env
+.env.*
+!.env.example
+**/server-token
+**/credentials.json
+**/secrets.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/id_rsa
+**/id_ed25519
+
+# Локальное состояние Claw и OpenCode
+.claw-orchestrator/
+.openclaw/
+**/.claw-orchestrator/
+**/.openclaw/
+.opencode/
+**/.opencode/
+
+# Локальные журналы и временные файлы
+*.log
+*.tmp
+.DS_Store
