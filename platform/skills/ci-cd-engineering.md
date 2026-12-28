@@ -1,9 +1,15 @@
-# Skill: инженерия CI/CD
+# Инженерия CI/CD и цепочки поставки
 
-**Подключение:** Implementer при изменении pipeline/build/scan/artifact/delivery.
+**Применение:** Implementer при изменении build, pipeline, scan, artifact, release или deployment.
 
-Установи CI-платформу, triggers, jobs/stages, permissions, required checks и branch protection. Проследи checkout→dependencies→build/test/scan→artifact→deploy. Определи, какие события запускают недоверенный код и какие credentials доступны job.
+## Процедура
+1. Найди pipeline definitions, triggers, reusable workflows, environments, branch rules и permissions. Проследи checkout → dependency resolution → build → tests → scans → artifact → deploy.
+2. Для каждого job определи: кто запускает, какой код исполняется, какие permissions/secrets доступны, куда можно отправить данные.
+3. Минимизируй permissions на уровне job. Недоверенный PR/fork код не должен получать write/deploy credentials. Секреты передавай только шагам, которым они нужны.
+4. Фиксируй сторонние actions/plugins/images на immutable commit SHA/digest, если платформа поддерживает; проверяй provenance и источник артефакта.
+5. Кэшируй только безопасные пути; исключай токены и данные между trust boundaries. Установи timeout, concurrency/cancel policy и cleanup.
+6. Не удаляй required checks, не добавляй skip/continue-on-error для обязательных gates, не маскируй ошибки и не допускай deploy из непроверенной ветки.
+7. Изменения release/deploy/production должны иметь явный human approval и rollback/abort criteria.
 
-Минимизируй permissions; pin actions/images на immutable SHA/digest; изолируй jobs; не передавай write/deploy credentials недоверенному PR-коду. Не ослабляй required checks и не добавляй skip обходы. Проверь provenance artifacts/cache, секреты в логах, timeout, concurrency и cleanup. Delivery/production требует human approval; агент не выполняет release.
-
-Укажи конкретные jobs и gates. Не утверждай, что branch protection/scan включены, пока это не подтверждено конфигурацией/настройками.
+## Проверка
+Свяжи изменённые jobs с AC/CHECK-ID. Проверь отрицательный сценарий: job должен завершиться ошибкой при провале обязательного шага. Не утверждай, что branch protection или секреты настроены, если это не видно в repo/API evidence. Не запускай deploy.
