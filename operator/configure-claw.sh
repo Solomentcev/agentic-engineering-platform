@@ -10,16 +10,21 @@ fail() {
   exit 1
 }
 
-for command_name in clawo opencode jq; do
+for command_name in clawo opencode codex node jq; do
   command -v "$command_name" >/dev/null 2>&1 || fail "Не найдена команда: $command_name"
 done
 
 version_output="$(clawo --version)"
 grep -Fq "$EXPECTED_CLAWO_VERSION" <<< "$version_output" || fail "Ожидается Claw $EXPECTED_CLAWO_VERSION, обнаружено: $version_output"
 
-printf '%s\n' "=== Проверка OpenCode ==="
+node_major="$(node -p 'process.versions.node.split(".")[0]')"
+(( node_major >= 22 )) || fail "Требуется Node.js 22+, обнаружена версия: $(node --version)"
+
+printf '%s\n' "=== Проверка движков Workflow ==="
 opencode --version
+codex --version
 clawo capabilities opencode
+clawo capabilities codex
 
 printf '%s\n' "=== Резервная копия конфигурации Claw ==="
 mkdir -p "$CONFIG_DIR"
