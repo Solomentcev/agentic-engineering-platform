@@ -75,7 +75,13 @@
                   v
          verification_pre
                   |
-        +---------+---------+---------+
+      pre_verification_router
+           /          \
+   verified            other
+      |                  |
+      v                  v
+   four Judge       exception_gate
+        |
         |         |         |         |
         v         v         v         v
    Judge spec  Judge code Judge test Judge security
@@ -114,6 +120,7 @@
 | `implementation` | `agent` | Спецификация, план и Project Context | Изменения кода и отчёт | OS sandbox workspace-write; без запуска команд проекта на хосте |
 | `test_engineering` | `agent` | Спецификация, план, реализация | Тестовые изменения и связь тестов с AC | OS sandbox workspace-write; после узла нет других пишущих агентов |
 | `verification_pre` | `verifier` | Caller-owned contract | Предварительные свидетельства и вердикт | Command/metric через rootless Podman; file/diff_policy — read-only |
+| `pre_verification_router` | `router` | Вердикт `verification_pre` | Только verified → Judge; иначе exception gate | Проверяет verdict немедленно, до последующих agent-узлов |
 | `judge_specification` | `agent` | Спецификация, diff, AC, предварительные свидетельства | Judge report, роль `specification` | Read-only, отдельный контекст |
 | `judge_code` | `agent` | План, архитектурный контекст, diff, предварительные свидетельства | Judge report, роль `architecture_code` | Read-only, отдельный контекст |
 | `judge_testing` | `agent` | AC, тесты, результаты предварительной проверки | Judge report, роль `testing` | Read-only, отдельный контекст |
@@ -153,7 +160,7 @@
 
 Оба verifier запускают один и тот же caller-owned contract, переданный в Claw при старте. Контракт и его SHA-256 фиксируются до запуска агентов.
 
-Предварительный узел verification_pre расположен после реализации и Test Engineer. Он даёт Judge и Adjudicator фактические результаты проверок. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
+Предварительный узел verification_pre расположен после реализации и Test Engineer. Сразу после него pre_verification_router проверяет verified, пока результат ещё не понижен последующими agent-узлами. Если контракт не прошёл, запуск уходит в exception_gate и Judge не запускаются. Если прошёл, он даёт Judge и Adjudicator фактические результаты проверок. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
 
 Command и metric checks запускаются через platform/harness/run-check.mjs внутри rootless Podman: network=none, read-only rootfs, без host secrets и без доступа к container socket; writable mount только для текущего worktree. File и diff_policy выполняются как read-only проверки Claw. HTTP и screenshot checks в текущем launcher запрещены. tamperChecks/canary отключён, поскольку Claw запускает canary вне контейнера; автоматический fixer отключён.
 
