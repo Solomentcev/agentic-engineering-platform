@@ -10,7 +10,7 @@
     {
       "id": "task_intake",
       "kind": "human_gate",
-      "prompt": "Перед запуском инженерной работы передай в comment к approve полное описание задачи: цель, ожидаемое поведение, область изменений, ограничения, известные риски и критерии приёмки. Само подтверждение gate не заменяет acceptance contract, передаваемый при старте workflow."
+      "prompt": "Перед запуском инженерной работы передай в comment к approve JSON-постановку, соответствующую contracts/task-input.schema.json: task_id, title, description, repository.url, repository.revision (точный HEAD), scope, constraints, acceptance_contract_id, acceptance_criteria и risk_level. Значения task_id, acceptance_contract_id, repository и acceptance_criteria должны совпадать с caller-owned acceptance contract, переданным при старте workflow. Само подтверждение gate не заменяет acceptance contract."
     },
     {
       "id": "specification",
@@ -19,7 +19,7 @@
       "permissionMode": "plan",
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
-      "prompt": "Ты Specification Agent. На основе исходной задачи из форума запуска подготовь проверяемую спецификацию: цель, требования, acceptance criteria, ограничения, риски, допущения и вопросы. Не выдумывай отсутствующие требования. Свяжи каждый критерий с проверкой из caller-owned acceptance contract. Если данных недостаточно, явно зафиксируй блокировку. Ничего не изменяй. Верни структурированный результат строго по contracts/task-spec.schema.json.",
+      "prompt": "Ты Specification Agent. Используй структурированную постановку из task_intake и caller-owned acceptance contract. Сформируй проверяемую спецификацию. Точно скопируй task_id, title, repository.url, repository.revision в repository.base_ref, acceptance_contract_id и acceptance_criteria; objective сформулируй из description. Заполни scope, constraints, risk_level; assumptions перечисли отдельно. Не выдумывай требований. Верни структурированный результат строго по contracts/task-spec.schema.json. Если данных недостаточно, явно зафиксируй блокировку; ничего не изменяй.",
       "jsonSchema": "contracts/task-spec.schema.json"
     },
     {
@@ -349,5 +349,6 @@
       "kind": "human_gate",
       "prompt": "Автоматический маршрут не пройден: проверка не verified, отсутствует Judge, есть блокирующее замечание/разногласие или исчерпаны циклы исправлений. Изучи результаты и evidence. Одобрение означает только принятие исключения и не разрешает автоматическую доставку."
     }
-  ]
+  ],
+  "maxBudgetUsd": 2
 }
