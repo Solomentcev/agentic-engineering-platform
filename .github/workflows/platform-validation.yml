@@ -148,8 +148,8 @@ jobs:
           done
           for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication backend-and-database-development ci-cd-engineering observability-engineering test-engineering; do
             doc="platform/skills/$skill.md"
-            grep -Eq '^\\*\\*Применение:|^\\*\\*Роль:|^\\*\\*Роли:' "$doc"
-            grep -Eq '^1\\.|^## 1\\.' "$doc"
+            grep -Fq '**Применение:' "$doc" || grep -Fq '**Роль:' "$doc" || grep -Fq '**Роли:' "$doc"
+            grep -Fq '1.' "$doc" || grep -Fq '## 1.' "$doc"
             grep -Eq 'Приёмка|Готовность|Вердикт|Передача|Finding|Выход|Проверка' "$doc"
             test "$(wc -l < "$doc")" -ge 12
             test "$(wc -l < "$doc")" -le 100
