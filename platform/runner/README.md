@@ -4,7 +4,7 @@
 
 - Podman подтверждает rootless=true;
 - образ уже загружен и адресован immutable sha256 digest (pull не выполняется);
-- контейнер стартует с network=none, read-only rootfs, drop ALL capabilities и no-new-privileges;
+- контейнер стартует с network=none, read-only rootfs, drop ALL capabilities и no-new-privileges; внутри дополнительно проверяются CapEff=0 и NoNewPrivs=1;
 - временная файловая система и единственный тестовый workspace доступны для записи;
 - в контейнер не опубликованы известные Docker/Podman управляющие сокеты.
 
