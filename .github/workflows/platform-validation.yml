@@ -22,6 +22,7 @@ jobs:
       - name: Проверить синтаксис исполняемых модулей
         run: |
           node --check platform/workflow/start.mjs
+          node --check platform/workflow/workflow.test.mjs
           node --check platform/harness/run-check.mjs
           node --check platform/evaluation/record-release.mjs
           node --check platform/evaluation/report.mjs
@@ -51,6 +52,7 @@ jobs:
           grep -q 'judge_reports.3' platform/workflow/start.mjs
           grep -q 'role.replace(/_/g, "-")' platform/workflow/start.mjs
           grep -q 'maxBudgetUsd' platform/workflow/start.mjs
+          grep -q 'acceptance_check_mapping' platform/workflow/start.mjs
       - name: Проверить оценку результатов
         run: |
           test -f contracts/release-outcome.schema.json
@@ -58,7 +60,7 @@ jobs:
           grep -q 'review_latency_median_minutes' platform/evaluation/report.mjs
           grep -q 'defect_escape_rate' platform/evaluation/report.mjs
       - name: Выполнить тесты платформы
-        run: node --test platform/evaluation/evaluation.test.mjs platform/delivery/delivery.test.mjs
+        run: node --test platform/evaluation/evaluation.test.mjs platform/delivery/delivery.test.mjs platform/workflow/workflow.test.mjs
       - name: Проверить экспорт релизного bundle
         run: |
           test -f platform/delivery/README.md
