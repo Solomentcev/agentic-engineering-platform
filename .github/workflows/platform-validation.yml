@@ -41,7 +41,7 @@ jobs:
           done
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
-          test "$(jq -r '.isolation' "$file")" = "worktree"
+          jq -e '.isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
       - name: Проверить каталог Skills
         run: |
           set -euo pipefail
