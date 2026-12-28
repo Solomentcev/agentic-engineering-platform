@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  static-validation:
+    name: static-validation
     runs-on: ubuntu-latest
     steps:
       - name: Получить исходный код
