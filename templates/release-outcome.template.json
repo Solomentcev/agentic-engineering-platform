@@ -1,0 +1,10 @@
+{
+  "release_id": "REL-TEMPLATE",
+  "run_id": "REPLACE_WITH_CLAW_RUN_ID",
+  "task_id": "TASK-TEMPLATE",
+  "status": "not_released",
+  "pre_release_defects": 0,
+  "escaped_defects": 0,
+  "maintenance_hours": 0,
+  "notes": "Шаблон. Заполни фактическими данными после интеграции или выпуска."
+}
