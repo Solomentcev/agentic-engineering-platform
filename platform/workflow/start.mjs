@@ -19,7 +19,7 @@ function git(cwd, args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 function normalizeRemote(value) {
-  return String(value || "").trim().replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/");
+  return String(value || "").trim().replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/").replace(/^ssh:\/\/git@github\.com\//, "https://github.com/");
 }
 function safeRelative(value, label) {
   const normalized = path.normalize(value || ".");
@@ -84,7 +84,7 @@ const repository = input.repository;
 const execution = input.execution;
 if (!task?.task_id || !task?.title || !task?.description) die("task: нужны task_id, title, description");
 if (!Array.isArray(task.scope?.in_scope) || task.scope.in_scope.length === 0 || !Array.isArray(task.scope?.out_of_scope)) die("task.scope должен содержать in_scope (непустой) и out_of_scope");
-if (!repository?.path || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
+if (!repository?.path || !path.isAbsolute(repository.path) || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
   die("repository: нужны path, url и точный 40-символьный revision");
 }
 if (!execution?.image) die("execution.image обязателен");
@@ -100,6 +100,7 @@ if (git(repoPath, ["status", "--porcelain", "--untracked-files=all"])) die("ра
 if (normalizeRemote(remote) !== normalizeRemote(repository.url)) die("origin не совпадает с repository.url");
 
 if (!input.acceptance_contract_file) die("acceptance_contract_file обязателен");
+if (!path.isAbsolute(input.acceptance_contract_file)) die("acceptance_contract_file должен быть абсолютным путём");
 const contractPath = path.resolve(input.acceptance_contract_file);
 if (!fs.existsSync(contractPath)) die("файл acceptance contract не найден");
 const contract = readJson(contractPath);
@@ -127,9 +128,13 @@ for (const [index, entry] of contract.checks.entries()) {
     coveredCriteria.add(id);
   }
   if (entry.spec?.type === "file") safeRelative(entry.spec.path, "checks[" + index + "].path");
+  if (entry.spec?.type === "diff_policy") {
+    for (const key of ["forbidPaths", "requirePaths"]) for (const item of entry.spec[key] || []) safeRelative(item, "checks[" + index + "]." + key);
+  }
 }
 for (const id of criterionIds) if (!coveredCriteria.has(id)) die("для " + id + " не задана ни одна проверка");
 if (contract.passEnv?.length) die("passEnv запрещён: проверки не должны получать секреты хоста");
+for (const item of contract.protectPaths || []) safeRelative(item, "protectPaths");
 checkPodman(execution.image);
 
 const contractHash = crypto.createHash("sha256").update(fs.readFileSync(contractPath)).digest("hex");
