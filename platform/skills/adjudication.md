@@ -16,7 +16,7 @@
 - Не использовать голосование большинством.
 - Любой провал обязательной проверки исключает accept.
 - Любой high/critical finding исключает accept.
-- Любой high/critical finding, провал Security Judge, существенное разногласие или недостаток свидетельств требует human_review и human_approval_required=true.
+- Любой high/critical finding, провал Security Judge, существенное разногласие или недостаток свидетельств требует human_review и human_approval_required=true и непустой human_approval_reason. Для accept, revise и reject поле human_approval_required должно быть false.
 - revise допустим только для исправимых замечаний при четырёх валидных отчётах, verdict Security Judge=pass, отсутствии high/critical и human_approval_required=false. Реализация и тесты получают предыдущие Judge/Adjudicator/Verifier outputs; workflow допускает не более двух циклов исправлений.
 - reject используется для выхода за границы задачи или неприемлемого риска.
 - accept допустим только при четырёх валидных отчётах со статусом pass, отсутствии блокирующих findings, human_approval_required=false и успешной предварительной проверке.
