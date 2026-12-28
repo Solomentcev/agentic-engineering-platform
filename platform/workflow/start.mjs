@@ -215,8 +215,21 @@ const nodes = [
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
+      { type: "verified", node: "verification_pre" },
       { type: "verified", node: "verification" },
-      { type: "structured_eq", node: "adjudication", field: "decision", value: "accept" }
+      { type: "node_succeeded", node: "judge_specification" },
+      { type: "node_succeeded", node: "judge_code" },
+      { type: "node_succeeded", node: "judge_testing" },
+      { type: "node_succeeded", node: "judge_security" },
+      { type: "structured_eq", node: "judge_specification", field: "verdict", value: "pass" },
+      { type: "structured_eq", node: "judge_code", field: "verdict", value: "pass" },
+      { type: "structured_eq", node: "judge_testing", field: "verdict", value: "pass" },
+      { type: "structured_eq", node: "judge_security", field: "verdict", value: "pass" },
+      { type: "structured_eq", node: "adjudication", field: "decision", value: "accept" },
+      { type: "structured_eq", node: "adjudication", field: "judge_roles.0", value: "specification" },
+      { type: "structured_eq", node: "adjudication", field: "judge_roles.1", value: "architecture_code" },
+      { type: "structured_eq", node: "adjudication", field: "judge_roles.2", value: "testing" },
+      { type: "structured_eq", node: "adjudication", field: "judge_roles.3", value: "security" }
     ]}, to: "approval_gate" }],
     default: "exception_gate" },
   { id: "approval_gate", kind: "human_gate",
