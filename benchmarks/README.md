@@ -8,7 +8,7 @@
 - Руководство по структуре датасетов: https://github.com/SWE-bench/SWE-bench/blob/main/docs/guides/datasets.md
 - Описание benchmark: https://www.swebench.com/SWE-bench/
 
-Первый зафиксированный экземпляр: [django__django-11179](swe-bench-lite/django__django-11179/task.json).
+Первый зафиксированный экземпляр: [django__django-11179](swe-bench-lite/django__django-11179/task.json). Dataset revision закреплена SHA `b0dde1093fe417d83b7184254edf8199c1f0dff5`, split `test`; base commit репозитория закреплён отдельно в manifest.
 
 ## Разделение данных
 
