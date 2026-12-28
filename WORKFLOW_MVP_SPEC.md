@@ -180,7 +180,7 @@ Adjudicator сопоставляет четыре Judge report и результ
 
 Router направляет запуск в approval_gate только если structured decision арбитра равен accept и узел verification сформировал финальный вердикт verified. Все остальные состояния направляются в exception_gate. Одобрение exception_gate не разрешает доставку.
 
-Оба human_gate являются терминальными узлами текущего workflow. Claw сохраняет состояние, отчёты, evidence и локальную ветку запуска. Автоматические push, merge, deploy и release не выполняются.
+Оба human_gate являются терминальными узлами текущего workflow. Claw сохраняет состояние, отчёты, evidence и локальную ветку запуска. После успешного approval отдельный export-release.mjs может сформировать локальный git bundle и manifest; скрипт повторно проверяет verified, accept и human approval. Автоматические push, merge, deploy и release не выполняются.
 
 ## 5. Отображение процесса на Claw Orchestrator
 
@@ -290,7 +290,8 @@ JSON Schema проверяет структуру результата отде�
 11. Отклонение человеком исключает доставку; approval фиксируется Claw.
 12. Run сохраняет SHA, контракт, результаты проверок, отчёты, арбитраж, модель/движок и решения человека.
 13. Поведение resume/retry проверено; неконтролируемые повторные побочные эффекты исключены.
-14. Результат не считается доставленным: push/merge/deploy остаются отдельным человечески контролируемым этапом.
+14. После human approval delivery exporter формирует локальный git bundle, run-state, evidence и manifest с SHA-256; экспорт невозможен для непроверенного или неодобренного запуска.
+15. Результат не считается интегрированным: push/merge/deploy остаются отдельным человечески контролируемым этапом.
 
 Успешное завершение Claw со статусом completed само по себе не означает приёмку. Необходимы все перечисленные артефакты и фактические результаты проверок.
 
@@ -334,7 +335,7 @@ Claw ledger и platform/evaluation/report.mjs уже дают cycle time, verifi
 6. Шесть Skills добавлены в platform/skills и загружаются launcher в соответствующие prompts.
 7. Benchmark запускается только после закрытия всех No-Go пунктов раздела 10.
 8. CI проверяет синтаксис launcher/harness/evaluation модулей, JSON-парсинг всех восьми схем и наличие связанных Skills; пять unit tests проверки evaluation и fail-closed поведения проходят. Integration tests Claw/Podman и security tests изоляции ещё предстоит выполнить.
-9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Ошибки, версии движков, моделей, схем, Skills, контракта и свидетельства должны сохраняться для каждого запуска.
+9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Delivery exporter сохраняет bundle и manifest одобренного результата. Ошибки, версии движков, моделей, схем, Skills, контракта и свидетельства должны сохраняться для каждого запуска.
 
 ## 11.1. Формат свидетельств и ссылки между артефактами
 
