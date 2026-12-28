@@ -47,4 +47,4 @@ Claw хранит runtime-сведения о запусках, длительн
 
 ## Состояние репозитория
 
-Состояние веток и branch protection нужно проверять непосредственно в GitHub: README не фиксирует изменяемый список веток. На момент последней проверки обнаружены `main`, `quality/roles-skills-workflow` и `skills/operational-methods`; защита `main` не включена (`protected=false`). Локальный Claw run и preflight rootless Podman не подтверждены. До проверки изоляции и настройки обязательного `static-validation`, запрета force-push и удаления `main` ветка остаётся незащищённой.
+Список веток и branch protection — изменяемое состояние, его следует проверять непосредственно в GitHub; README намеренно не перечисляет ветки. На последней подтверждённой проверке защита `main` не включена (`protected=false`). Локальный Claw run и preflight rootless Podman не подтверждены. До проверки изоляции и настройки обязательного `static-validation`, запрета force-push и удаления `main` ветка остаётся незащищённой.
