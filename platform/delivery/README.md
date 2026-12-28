@@ -1,19 +1,10 @@
-# Подготовка локального release bundle
+# Контролируемая доставка
 
-`export-release.mjs` — терминальная доставка после human approval. Скрипт не выполняет push, merge или deploy.
+Отдельный exporter и генератор Git bundle не нужны: Claw Orchestrator 8.15.1 при `isolation: "worktree"` сохраняет результат workflow в локальной ветке `clawo/<runId>` и фиксирует состояние запуска и evidence.
 
-Он принимает только Claw run со всеми условиями:
-- run завершён со state=completed и outcome=verified;
-- adjudication.decision=accept;
-- четыре Judge report имеют verdict=pass;
-- финальный run contract verdict получен на узле verification;
-- approval_gate завершён успешно, exception_gate не принят;
-- worktree Claw сохранён в локальной ветке, commit и base SHA совпадают.
+После успешного финального verifier, принятого Adjudicator и явного human approval ответственный:
+1. проверяет diff и evidence в ветке `clawo/<runId>`;
+2. запускает необходимые проверки интеграции;
+3. создаёт PR или переносит изменения в целевую ветку согласно правилам репозитория.
 
-Скрипт проверяет локальную ветку, создаёт git bundle с изменениями относительно base SHA и сохраняет run-state, evidence bundle и manifest с SHA-256.
-
-```bash
-node platform/delivery/export-release.mjs --run-id <run-id> --repo /absolute/path/to/repository --out /absolute/path/outside/repository/release-<run-id>
-```
-
-Полученный changes.bundle можно проверить командой git bundle verify. Интеграция в основную ветку остаётся отдельным действием человека.
+Автоматические push, merge, deploy и release не входят в workflow. Отсутствие human approval, verified outcome или полного набора Judge-отчётов означает запрет интеграции.
