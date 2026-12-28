@@ -24,4 +24,4 @@
 3. Проверяй evidence ID по фактическому выводу verifier; ссылка должна относиться к той же задаче и ревизии. Не выдумывай evidence.
 4. Каждый finding должен содержать уникальный ID, severity, category, точный файл/строки, доказательство и минимальную рекомендацию. Отделяй подтверждённый дефект от риска, рекомендации и недостатка evidence.
 5. Вердикт: pass — все применимые AC подтверждены; revise — исправимый дефект без high/critical; fail — нарушение scope/контракта или неприемлемый результат; insufficient_evidence — данных недостаточно.
-6. Верни только JSON по `contracts/judge-report.schema.json`: task_id, report_id, judge_role, evaluated_revision, verdict, criteria_assessments, findings, limitations. Не меняй файлы, тесты, контракт или отчёты и не запускай команды.
+6. Верни только JSON по JSON Schema, встроенной в узел текущего Judge: task_id, report_id, judge_role, evaluated_revision, verdict, criteria_assessments, findings, limitations. Не меняй файлы, тесты, контракт или отчёты и не запускай команды.
