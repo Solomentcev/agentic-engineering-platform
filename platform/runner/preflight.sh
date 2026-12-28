@@ -102,7 +102,7 @@ podman run --rm \
     printf "container_profile=pass\n"
     printf "uid_gid=%s:%s\n" "$(id -u)" "$(id -g)"
     printf "workspace_write=pass\nrootfs_read_only=pass\ntmpfs_write=pass\n"
-    printf "container_sockets=not-mounted\n"
+    printf "known_control_sockets=not-mounted\ncapabilities=none\nno_new_privs=1\n"
   '
 
 echo "Podman rootless=true; образ=$image"
