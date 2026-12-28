@@ -98,10 +98,11 @@ Claw сохраняет run state, события и evidence bundle. Worktree w
 forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта и evidence verification_pre; он не видит финальный verification, который выполняется после него. Failed required checks запрещают accept, но могут привести к revise при исправимом дефекте и выполнении правил. decision_router пропускает accept только при verified финальном verification. Implementer и Test Engineer продолжают свои сессии при возврате на исправление. Implementer получает specification, planning, результат Test Engineer, сводку Adjudicator и verification_pre; Test Engineer — specification, planning, результат Implementer, сводку Adjudicator и verification_pre. Полные отчёты четырёх Judge повторно не передаются исполнителям напрямую; финальный verification им не передаётся.
 
 Claw 8.15.1 не загружает Skill-файлы AgentNode по файловому пути. Поэтому:
-- Specification Agent и Planner получают тексты своих универсальных Skills;
-- Implementer и Test Engineer получают базовый Skill и доменные процедуры, выбирая только применимые к Project Context;
-- четыре Judge получают разные специализированные Skills;
-- Adjudicator получает отдельный Skill арбитража.
+- Specification Agent, Planner, Implementer, Test Engineer, четыре Judge и Adjudicator получают только собственный обязательный Skill, встроенный в appendSystemPrompt соответствующего узла.
+- Полные доменные Skills не встраиваются в каждый запуск Implementer: это расходует контекст даже для нерелевантных задач.
+- Для задачи, затрагивающей backend/database, CI/CD или observability, оператор передаёт только нужный полный Skill через workflow_steer. По семантике Claw steer добавляется перед prompt следующего agent node. Поэтому дождись, пока planning (или adjudication при repair) выполняется, а implementation ещё не стартовал; затем отправь текст Skill. Не отправляй его, если следующим агентом будет Test Engineer или Judge.
+- После отправки проверь состояние run и события; если нельзя подтвердить, что steer был потреблён узлом implementation, останови run и не считай доменную методику применённой.
+- Если задача не затрагивает доменную область, дополнительный Skill не передавай.
 
 Всего 12 Skills: восемь универсальных и четыре доменных. Четыре прежних тестовых процедуры объединены в test-engineering. Девять ролевых спецификаций находятся в platform/roles; они задают ответственность и полномочия, а короткая автономная формулировка роли встроена непосредственно в prompt узла. Канонические Skills находятся в platform/skills; CI сверяет встроенные appendSystemPrompt с исходными файлами. При изменении Skill обновляй WorkflowSpec в том же изменении.
 
