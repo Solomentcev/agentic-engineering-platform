@@ -26,8 +26,8 @@ Workflow описан декларативно в workflow.json и исполн�
 1. Прочитай platform/workflow/workflow.json.
 2. Добавь в корневой объект spec поле cwd — абсолютный путь к целевому Git checkout/worktree.
 3. Добавь в корневой объект spec поле contract — объект caller-owned acceptance contract из templates/ или подготовленный для конкретной задачи.
-4. После старта передай через workflow_steer JSON-объект по templates/workflow-intake.template.json: task_input плюс точную копию того же acceptance_contract.
-5. Передай получившийся объект spec в workflow_start({ spec }).
+4. Передай получившийся объект spec в workflow_start({ spec }).
+5. После создания run передай через workflow_steer JSON-объект по templates/workflow-intake.template.json: task_input плюс точную копию того же acceptance_contract.
 
 Статические isolation, maxNodeVisits и maxBudgetUsd уже заданы в workflow.json. Не меняй их для отдельного запуска без обоснования.
 
