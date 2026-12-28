@@ -26,7 +26,7 @@
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
 | `OPERATOR_GUIDE.md` | Запуск, контроль, восстановление и доставка для оператора |
-| `operator/` | Изолированная OpenCode-консоль управления Claw MCP, скрипт первичной настройки и руководство Dashboard |
+| `operator/` | Изолированная OpenCode-консоль управления Claw MCP, настройка Claw/Dashboard и защита `main` |
 | `.github/workflows/` | Проверка JSON и схем |
 
 ## Использование
