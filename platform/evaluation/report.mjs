@@ -6,7 +6,7 @@ import path from "node:path";
 function die(message) { console.error("[evaluation] " + message); process.exit(1); }
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
 let apiUrl;
-try { apiUrl = new URL(apiBase); } catch { die("CLA WO_API_URL имеет неверный URL"); }
+try { apiUrl = new URL(apiBase); } catch { die("CLAWO_API_URL имеет неверный URL"); }
 if (apiUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(apiUrl.hostname) || apiUrl.pathname !== "/" || apiUrl.username || apiUrl.password) {
   die("Claw API разрешён только на loopback HTTP");
 }
@@ -78,7 +78,7 @@ console.log(JSON.stringify({
   unverified: rows.filter((r) => r.outcome === "unverified").length,
   verified_rate: verified + refuted ? verified / (verified + refuted) : null,
   cycle_time_median_minutes: median(durations) === null ? null : median(durations) / 60000,
-  cost_per_verified_usd: verified ? rows.reduce((sum, r) => sum + (r.costUsd || 0), 0) / verified : null,
+  cost_per_verified_usd: verified ? rows.filter((r) => r.outcome === "verified").reduce((sum, r) => sum + (r.costUsd || 0), 0) / verified : null,
   review_latency_median_minutes: median(reviewLatencies) === null ? null : median(reviewLatencies) / 60000,
   releases_recorded: releases.length,
   defect_escape_rate: preDefects + escapedDefects ? escapedDefects / (preDefects + escapedDefects) : null,
