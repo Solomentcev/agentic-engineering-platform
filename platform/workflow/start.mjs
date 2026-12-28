@@ -138,9 +138,11 @@ for (const item of contract.protectPaths || []) safeRelative(item, "protectPaths
 checkPodman(execution.image);
 
 const contractHash = crypto.createHash("sha256").update(fs.readFileSync(contractPath)).digest("hex");
+if (input.project_context_file && !path.isAbsolute(input.project_context_file)) die("project_context_file должен быть абсолютным путём");
 const contextText = input.project_context_file
-  ? fs.readFileSync(path.resolve(input.project_context_file), "utf8").slice(0, 40000)
+  ? fs.readFileSync(path.resolve(input.project_context_file), "utf8")
   : "Project Context не передан; исследуй только необходимые части репозитория.";
+if (contextText.length > 20000) die("Project Context превышает 20 000 символов; передай сокращённый контекст без секретов.");
 const request = {
   task,
   repository: { url: normalizeRemote(remote), base_ref: head, revision: head },
@@ -220,16 +222,19 @@ const nodes = [
 const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: "worktree", maxNodeVisits: 20, forum: true, nodes };
 const runtimeContract = buildClawContract(contract, execution.image);
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
+let apiUrl;
+try { apiUrl = new URL(apiBase); } catch { die("CLA WO_API_URL имеет неверный URL"); }
+if (apiUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(apiUrl.hostname) || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) die("Claw API разрешён только на loopback HTTP; удалённая передача токена запрещена");
 const token = process.env.OPENCLAW_SERVER_TOKEN || (() => {
   try { return fs.readFileSync(path.join(os.homedir(), ".openclaw", "server-token"), "utf8").trim(); }
   catch { return ""; }
 })();
-if (!token && process.env.OPENCLAW_SERVER_TOKEN !== "disabled") die("не найден токен Claw: ~/.openclaw/server-token или OPENCLAW_SERVER_TOKEN");
+if (!token) die("не найден токен Claw: ~/.openclaw/server-token или OPENCLAW_SERVER_TOKEN");
 let response;
 try {
   response = await fetch(apiBase + "/workflow/new", {
     method: "POST",
-    headers: { "content-type": "application/json", ...(token && token !== "disabled" ? { authorization: "Bearer " + token } : {}) },
+    headers: { "content-type": "application/json", authorization: "Bearer " + token },
     body: JSON.stringify({ spec, cwd: repoPath, contract: runtimeContract }),
     signal: AbortSignal.timeout(30000)
   });
