@@ -48,7 +48,6 @@ function median(values) {
   const m = a.length >> 1;
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
-const durations = rows.map((r) => r.durationMs).filter((n) => Number.isFinite(n) && n >= 0);
 const verified = rows.filter((r) => r.outcome === "verified").length;
 const refuted = rows.filter((r) => r.outcome === "refuted").length;
 const releasesFile = path.join(
