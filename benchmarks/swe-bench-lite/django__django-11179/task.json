@@ -19,5 +19,8 @@
     "PASS_TO_PASS"
   ],
   "gold_patch_included": false,
-  "test_patch_included": false
+  "test_patch_included": false,
+  "dataset": "SWE-bench/SWE-bench_Lite",
+  "dataset_revision": "b0dde1093fe417d83b7184254edf8199c1f0dff5",
+  "split": "test"
 }
