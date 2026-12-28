@@ -115,6 +115,13 @@
         "image": {
           "type": "string",
           "minLength": 1
+        },
+        "max_budget_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "default": 2,
+          "description": "Общий лимит Claw run в USD; по умолчанию 2"
         }
       }
     },
