@@ -109,7 +109,9 @@
         "required": [
           "id",
           "spec",
-          "criterion_ids"
+          "criterion_ids",
+          "category",
+          "required"
         ],
         "properties": {
           "id": {
@@ -424,6 +426,18 @@
               "type": "string",
               "pattern": "^AC-[0-9]{3,}$"
             }
+          },
+          "category": {
+            "enum": [
+              "test",
+              "lint",
+              "build",
+              "sast",
+              "secret_scan",
+              "dependency_scan",
+              "policy",
+              "custom"
+            ]
           }
         }
       }
