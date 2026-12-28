@@ -35,7 +35,7 @@ jobs:
       - name: Компилировать JSON Schema
         run: |
           for schema in contracts/*.json; do
-            npx --yes ajv-cli@5.0.0 compile -s "$schema" --spec=draft2020 >/dev/null
+            npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv compile -s "$schema" --spec=draft2020 -c ajv-formats >/dev/null
             echo "OK $schema"
           done
       - name: Проверить обязательные связи в workflow
