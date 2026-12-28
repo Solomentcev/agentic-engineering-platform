@@ -70,6 +70,7 @@ jobs:
           jq -e '.nodes[] | select(.id == "specification") | (.prompt | contains("acceptance_contract") and contains("CHECK-ID"))' "$file" >/dev/null
           jq -e '.maxNodeVisits == 4 and (has("maxBudgetUsd") | not)' "$file" >/dev/null
           jq -e '.maxBudgetUsd == 2' platform/workflow/run-options.json >/dev/null
+          jq -e '.mcp.servers.clawo.type == "local" and .mcp.servers.clawo.command == ["clawo-mcp"] and .mcp.servers.clawo.protocol == "legacy"' operator/opencode.json >/dev/null
           for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
