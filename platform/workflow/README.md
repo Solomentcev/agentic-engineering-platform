@@ -15,7 +15,7 @@ Workflow описан декларативно в `workflow.json` и испол�
 7. Четыре независимых read-only Judge: Specification, Architecture & Code, Testing, Security.
 8. `adjudication` — Adjudicator сопоставляет четыре заключения и evidence.
 9. `verification` — финальный запуск того же acceptance contract.
-10. `decision_router` — принимает только декларативное решение по результатам узлов; revise возвращает задачу на исправление в пределах лимита.
+10. `decision_router` — принимает только декларативное решение по результатам узлов; revise возвращает задачу на исправление максимум на два цикла, только при pass Security Judge и без human-review requirement.
 11. `approval_gate` или `exception_gate` — обязательное решение человека.
 
 ## Запуск через Claw MCP
@@ -28,7 +28,7 @@ Workflow описан декларативно в `workflow.json` и испол�
 - `isolation` и `maxBudgetUsd` уже заданы в JSON WorkflowSpec: отдельная ветка/worktree без host dependency links и лимит 2 USD; при необходимости лимит меняется осознанно в самом JSON;
 - `contract` — caller-owned acceptance contract, созданный до запуска и соответствующий `contracts/acceptance-contract.schema.json`.
 
-В acceptance contract должны быть заданы проверяемые критерии и проверки. Нельзя поручать агенту самостоятельно создавать или менять контракт, по которому оценивается его работа. В контракте Claw использует `id` и `checks`; каждый check задаётся в нативном формате Claw (обёртка `{ "id": "...", "spec": {...}, "required": true }`). JSON Schema проекта требует, чтобы command/metric запускались только через rootless Podman, с отключённой сетью, read-only rootfs, сброшенными capabilities, no-new-privileges, ограничениями ресурсов, единственным mount `./:/workspace:rw` и образом по immutable SHA-256 digest.
+В acceptance contract должны быть заданы проверяемые критерии и проверки. Для каждого automated AC в `verification_details` указывается соответствующий `CHECK-ID`; `checks[].criterion_ids` связывает проверку с AC. Нельзя поручать агенту самостоятельно создавать или менять контракт, по которому оценивается его работа. В контракте Claw использует `id` и `checks`; каждый check задаётся в нативном формате Claw (обёртка `{ "id": "...", "spec": {...}, "required": true }`). JSON Schema проекта требует, чтобы command/metric запускались только через rootless Podman, с отключённой сетью, read-only rootfs, сброшенными capabilities, no-new-privileges, ограничениями ресурсов, единственным mount `./:/workspace:rw` и образом по immutable SHA-256 digest.
 
 Начальный `task_intake` — human gate. После старта передай JSON-постановку через `workflow_steer({ runId, text })` (или `clawo workflow steer <run-id> "<JSON>"`), затем ответь на gate через `workflow_approve({ runId, approved: true })` (или `clawo workflow approve <run-id>`). Steer передаётся следующему агенту. Общий форум отключён, поэтому Judge не читают заключения друг друга. Для одобрения результата используй `workflow_approve` только на `approval_gate`; отказ или исключение не разрешают интеграцию.
 
@@ -52,3 +52,9 @@ clawo workflow cancel <run-id>
 ```
 
 Claw сохраняет run state, события и evidence bundle. Worktree workflow фиксируется в локальной ветке `clawo/<runId>`; push, merge и deploy не выполняются автоматически.
+
+## Контекст и Skills
+
+Для независимости Judge в WorkflowSpec явно установлено `forum=false`: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои `inputs`; Adjudicator получает все четыре отчёта. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
+
+Claw 8.15.1 не загружает Skill-файлы по файловому пути из AgentNode. Поэтому тексты Skills включены в `appendSystemPrompt` соответствующих узлов. Файлы в `platform/skills` остаются источником инструкций; при их изменении нужно синхронно обновить WorkflowSpec.
