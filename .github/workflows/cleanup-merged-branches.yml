@@ -1,0 +1,112 @@
+name: Очистка подтверждённо слитых веток
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Удалить только подтверждённо слитые ветки
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const targets = [
+              {
+                branch: "docs/agent-skill-catalog",
+                sha: "904242c5bd1c8cda1cb3be5b92c5d5c691225d20",
+                pull: 1,
+                mergedTree: "a62676752dced0835bcfc5f68c48bb76611f5b19"
+              },
+              {
+                branch: "docs/constrained-model-operating-assumptions",
+                sha: "cb610e0d86f030619601ebb44150004744faea6e",
+                ancestorOfPull: 1
+              },
+              {
+                branch: "fix/contracts-and-mvp-consistency",
+                sha: "6a3bee03210ca007292d715dc47391355b2c8fde",
+                pull: 2,
+                mergedTree: "68b17eae9593dfd652d0068ad6344a023c563491"
+              }
+            ];
+
+            const pulls = {};
+            for (const number of [1, 2]) {
+              const { data } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              if (data.state !== "closed" || !data.merged_at) {
+                throw new Error("PR #" + number + " не подтверждён как merged");
+              }
+              pulls[number] = data;
+            }
+
+            const main = await github.rest.git.getRef({ owner, repo, ref: "heads/main" });
+            const mainSha = main.data.object.sha;
+
+            for (const target of targets) {
+              let ref;
+              try {
+                ref = await github.rest.git.getRef({ owner, repo, ref: "heads/" + target.branch });
+              } catch (error) {
+                if (error.status === 404) {
+                  core.info(target.branch + ": ветка уже отсутствует");
+                  continue;
+                }
+                throw error;
+              }
+
+              if (ref.data.object.sha !== target.sha) {
+                core.warning(target.branch + ": SHA изменился; пропускаю без удаления");
+                continue;
+              }
+
+              const openPulls = await github.rest.pulls.list({
+                owner, repo, state: "open", head: owner + ":" + target.branch, per_page: 100
+              });
+              if (openPulls.data.length) {
+                core.warning(target.branch + ": есть открытый PR; пропускаю");
+                continue;
+              }
+
+              if (target.pull) {
+                const pr = pulls[target.pull];
+                if (pr.head.ref !== target.branch || pr.head.sha !== target.sha) {
+                  core.warning(target.branch + ": head PR не совпадает; пропускаю");
+                  continue;
+                }
+                const mergeCommit = await github.rest.git.getCommit({
+                  owner, repo, commit_sha: pr.merge_commit_sha
+                });
+                if (mergeCommit.data.tree.sha !== target.mergedTree) {
+                  core.warning(target.branch + ": дерево не совпадает с merged PR; пропускаю");
+                  continue;
+                }
+                const contained = await github.rest.repos.compareCommits({
+                  owner, repo, base: pr.merge_commit_sha, head: mainSha
+                });
+                if (!["ahead", "identical"].includes(contained.data.status)) {
+                  core.warning(target.branch + ": merged commit не подтверждён в main; пропускаю");
+                  continue;
+                }
+              } else {
+                const pr = pulls[target.ancestorOfPull];
+                const ancestry = await github.rest.repos.compareCommits({
+                  owner, repo, base: target.sha, head: pr.head.sha
+                });
+                if (ancestry.data.status !== "ahead" || ancestry.data.behind_by !== 0) {
+                  core.warning(target.branch + ": не является предком merged PR #" + target.ancestorOfPull + "; пропускаю");
+                  continue;
+                }
+              }
+
+              await github.rest.git.deleteRef({ owner, repo, ref: "heads/" + target.branch });
+              core.info(target.branch + ": удалена после проверки merge/ancestry/tree");
+            }
