@@ -326,7 +326,7 @@ Claw ledger предоставляет runtime-метрики: длительн�
 3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates хранится в platform/workflow/workflow.json; фактический запуск на локальном Claw ещё не подтверждён.
 4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду; её профиль и изоляция на машине оператора ещё не подтверждены.
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
-6. Шесть Skills добавлены в platform/skills и связаны с ролями в декларативном WorkflowSpec и каталоге.
+6. Пять Skills добавлены в platform/skills и связаны с ролями в декларативном WorkflowSpec и каталоге.
 7. Benchmark запускается только после закрытия всех No-Go пунктов раздела 10.
 8. CI проверяет JSON-файлы, компиляцию JSON Schema, структуру WorkflowSpec и наличие Skills. CI не подтверждает запуск Claw, доступность движков или безопасность sandbox; эти проверки требуют локального воспроизводимого прогона.
 9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Claw сохраняет локальную ветку, состояние и evidence; ошибки, версии движков, моделей, схем, Skills и контракта должны сохраняться для каждого запуска.
