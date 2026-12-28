@@ -35,6 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set -x
           file=platform/workflow/workflow.json
           test "$(jq -r '.name' "$file")" = "agentic-engineering-platform"
           test "$(jq '.nodes | length' "$file")" -gt 0
@@ -54,6 +55,7 @@ jobs:
             local expected
             expected="$(cat "platform/skills/$skill.md")"
             jq -e --arg id "$node" --arg expected "$expected" '.nodes[] | select(.id == $id) | .appendSystemPrompt == $expected' "$file" >/dev/null
+          echo "OK skill $node -> $skill"
           }
           check_skill specification requirements-engineering
           check_skill planning repository-analysis-and-planning
@@ -65,6 +67,7 @@ jobs:
           check_skill adjudication adjudication
           security_prompt="$(cat platform/skills/independent-review.md; printf '\n\n'; cat platform/skills/security-review.md)"
           jq -e --arg expected "$security_prompt" '.nodes[] | select(.id == "judge_security") | .appendSystemPrompt == $expected' "$file" >/dev/null
+          echo "OK security skills"
           jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .permissionMode == "plan" and .jsonSchema.title == "Independent Judge Report")] | length == 4' "$file" >/dev/null
           jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write")] | length == 2' "$file" >/dev/null
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
