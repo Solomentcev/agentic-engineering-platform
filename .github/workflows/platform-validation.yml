@@ -63,6 +63,9 @@ jobs:
           for id in task_intake specification planning implementation test_engineering verification_pre judge_specification judge_code judge_testing judge_security adjudication verification decision_router approval_gate exception_gate; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id)' "$file" >/dev/null
           done
+          test "$(jq -r '.nodes[-2].id' "$file")" = "exception_gate"
+          test "$(jq -r '.nodes[-1].id' "$file")" = "approval_gate"
+          jq -e '[.nodes[] as $node | ($node.inputs // [])[] as $input | any(.nodes[]; .id == $input)] | all' "$file" >/dev/null
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
           jq -e '.forum == false and .isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
