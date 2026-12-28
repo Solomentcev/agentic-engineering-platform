@@ -270,7 +270,7 @@ const nodes = [
   { id: "approval_gate", kind: "human_gate",
     prompt: "Acceptance contract прошёл, четыре Judge и Adjudicator не выявили блокирующих проблем. Изучи diff и свидетельства. Одобрение подтверждает готовность к следующему этапу, но этот workflow не выполняет push, merge или deploy. Для отказа используй reject." },
   { id: "exception_gate", kind: "human_gate",
-    prompt: "Результат не прошёл полный маршрут: verifier не подтвердил контракт, отсутствует Judge, есть блокирующие замечания или Adjudicator не принял результат. Просмотри ошибки и свидетельства. Одобрение означает только ознакомление с исключением, не разрешение на доставку. Для отказа используй reject." }
+    prompt: "Результат не прошёл полный маршрут: verifier не смог выполниться, отсутствует Judge, есть high/critical или иное блокирующее замечание, требуется human review либо исчерпаны два цикла исправлений. Просмотри ошибки и свидетельства. Одобрение означает только ознакомление с исключением, не разрешение на доставку. Для отказа используй reject." }
 ];
 const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: { mode: "worktree", link: [] }, maxBudgetUsd, maxNodeVisits: 40, nodes };
 const runtimeContract = buildClawContract(contract, execution.image);
