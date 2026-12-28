@@ -38,7 +38,7 @@ Workflow описан декларативно в `workflow.json` и испол�
 
 Claw verifier штатно поддерживает command, metric, file, diff_policy, HTTP и screenshot checks. Но команды command/metric выполняются вне sandbox агента. Для недоверенного кода проверка должна вызываться через отдельный rootless Podman/VM sandbox с отключённой сетью, ограниченными ресурсами, read-only root filesystem и единственным writable mount для workspace. Нельзя считать простое выполнение `mvn test` или `npm test` непосредственно в контракте безопасным для недоверенного кода.
 
-До подтверждения этих границ действует No-Go из `WORKFLOW_MVP_SPEC.md`. Не передавай секреты через `passEnv`, prompt, файлы или логи.
+До подтверждения этих границ действует No-Go из `WORKFLOW_MVP_SPEC.md`. Для базовой проверки rootless Podman и контейнерного профиля выполни `bash platform/runner/preflight.sh <image@sha256:digest> <target-worktree>`; описание и ограничения — в `platform/runner/README.md`. Успешный preflight не закрывает остальные пункты No-Go. Не передавай секреты через `passEnv`, prompt, файлы или логи.
 
 ## Управление запуском
 
