@@ -18,7 +18,7 @@
       "permissionMode": "plan",
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
-      "prompt": "Ты Specification Agent. Вход task_intake содержит task_input и точную копию acceptance_contract. Проверь структуру, посимвольно сравни acceptance_contract с task_input, ID/URL/SHA/AC/CHECK-ID и категории checks. Скопируй все checks в quality_gates. Определи применимые обязательные gates; если обязательный gate отсутствует, добавь вопрос в blocking_questions и выставь human_approval_required=true. Верни JSON по схеме, встроенной в этот узел; исходные AC не изменяй.",
+      "prompt": "Ты Specification Agent. Вход task_intake содержит task_input и точную копию acceptance_contract. Проверь структуру, посимвольно сравни acceptance_contract с task_input, ID/URL/SHA/AC/CHECK-ID и категории checks. Скопируй все checks в quality_gates. Определи применимые обязательные gates; если обязательный gate отсутствует, добавь вопрос в blocking_questions, установи specification_blocked=true и human_approval_required=true. Если блокеров нет — specification_blocked=false и пустой blocking_questions. Верни JSON по схеме, встроенной в этот узел; исходные AC не изменяй.",
       "jsonSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/task-spec.schema.json",
@@ -38,7 +38,8 @@
           "risk_level",
           "human_approval_required",
           "quality_gates",
-          "blocking_questions"
+          "blocking_questions",
+          "specification_blocked"
         ],
         "properties": {
           "schema_version": {
@@ -232,6 +233,9 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "specification_blocked": {
+            "type": "boolean"
           }
         },
         "allOf": [
@@ -256,10 +260,73 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "blocking_questions": {
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "blocking_questions"
+              ]
+            },
+            "then": {
+              "properties": {
+                "specification_blocked": {
+                  "const": true
+                },
+                "human_approval_required": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "specification_blocked": {
+                  "const": false
+                }
+              },
+              "required": [
+                "specification_blocked"
+              ]
+            },
+            "then": {
+              "properties": {
+                "blocking_questions": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "specification_blocked": {
+                  "const": true
+                }
+              },
+              "required": [
+                "specification_blocked"
+              ]
+            },
+            "then": {
+              "properties": {
+                "blocking_questions": {
+                  "minItems": 1
+                },
+                "human_approval_required": {
+                  "const": true
+                }
+              }
+            }
           }
         ]
       },
-      "appendSystemPrompt": "# Skill: инженерия требований\n\nПрименяется Specification Agent. Выход — объект по JSON Schema, встроенной в узел specification. В целевом репозитории файл схемы может отсутствовать.\n\n## Вход и согласованность\n\nВход от task_intake — объект с двумя полями: task_input и acceptance_contract. Claw хранит spec.contract для verifier, но не передаёт его содержимое агентам. Поэтому оператор обязан включить в task_intake точную копию того же acceptance_contract, который передан в spec.contract. Сверь копию с task_input; отсутствие копии или любое расхождение — блокировка. Не пытайся угадать runtime contract.\n\nДо подготовки task spec проверь task_input: обязательны task_id, title, description, repository.url, repository.revision (ровно 40 hex), scope.in_scope (непустой массив), scope.out_of_scope, acceptance_contract_id, acceptance_criteria (непустой массив), risk_level и human_approval_required. Каждый AC имеет ID AC-число, description и verification из automated/manual/judge. Для automated обязателен verification_details с CHECK-ID. risk_level — low/medium/high/critical; high/critical всегда требуют human_approval_required=true.\n\nСверь acceptance_contract: id/task_id/repository/acceptance_criteria должны совпадать с task_input; каждый check имеет уникальный CHECK-ID, category и required; каждый automated AC ссылается на существующий check.id, а check.criterion_ids включает этот AC-ID. Допустимые категории: test, lint, build, sast, secret_scan, dependency_scan, policy, custom. Несовпадение, неизвестная категория, лишние поля или неверный тип — блокировка.\n\n## Порядок выполнения\n\n1. Сверь task_id, acceptance_contract_id/id, repository URL/SHA и acceptance_criteria посимвольно.\n2. Сохрани ID и текст каждого исходного AC без изменений. Не создавай и не расширяй требования.\n3. Для каждого automated AC проверь verification_details и связь CHECK-ID ↔ criterion_ids.\n4. Скопируй все checks в quality_gates: check_id, category, required. Не теряй checks и не меняй идентификаторы.\n5. Раздели описание на атомарные требования: одно требование — одно наблюдаемое поведение. Для каждого требования укажи покрывающий AC.\n6. Проверь каждое AC: наблюдаемый результат, однозначное условие успеха, метод проверки. Субъективный критерий пометь как непроверяемый.\n7. Заполни scope.in_scope/out_of_scope, constraints и assumptions. В assumptions помещай только неподтверждённые предположения, необходимые для интерпретации.\n8. Риск: low — локальное обратимое поведение; medium — несколько компонентов/совместимость; high — безопасность, данные, production, авторизация, миграции; critical — вероятный необратимый ущерб/компрометация. Для high/critical выставь human_approval_required=true.\n\n## Политика quality gates\n\nПроверь применимость по задаче и scope:\n- изменение поведения требует test;\n- изменение исходного кода требует lint и применимых sast/secret_scan;\n- изменение dependency manifests/lockfiles требует dependency_scan;\n- изменение сборки/CI требует build и/или policy;\n- security/data/auth/migration/production изменения требуют соответствующих специализированных проверок и human approval по риску.\n\nЕсли обязательный для данного изменения gate отсутствует в caller contract, не создавай команду наугад: добавь точный вопрос в blocking_questions и выставь human_approval_required=true. Не допускай автоматического accept до добавления проверяемого gate или human review.\n\n## Критерии готовности\n\n- Каждый исходный AC присутствует ровно один раз и без изменения текста.\n- Все automated AC связаны с существующими CHECK-ID и criterion_ids.\n- quality_gates полностью отражает caller-owned checks.\n- Нет выдуманных требований, путей, API, команд и тестов.\n- Противоречия и недостающие данные явно отмечены.\n\n## Остановись, если\n\nНет полного commit SHA, отсутствует acceptance contract или его точная копия, расходятся идентификаторы/AC/CHECK-ID, отсутствует обязательный quality gate или критерий невозможно однозначно понять.\n\n## Передача\n\nВерни только JSON по схеме, встроенной в узел specification: обязательно включи quality_gates и blocking_questions (пустой массив, если блокеров нет). Если blocking_questions не пуст, human_approval_required=true. План реализации — ответственность Planner.\n"
+      "appendSystemPrompt": "# Skill: инженерия требований\n\nПрименяется Specification Agent. Выход — объект по JSON Schema, встроенной в узел specification. В целевом репозитории файл схемы может отсутствовать.\n\n## Вход и согласованность\n\nВход от task_intake — объект с двумя полями: task_input и acceptance_contract. Claw хранит spec.contract для verifier, но не передаёт его содержимое агентам. Поэтому оператор обязан включить в task_intake точную копию того же acceptance_contract, который передан в spec.contract. Сверь копию с task_input; отсутствие копии или любое расхождение — блокировка. Не пытайся угадать runtime contract.\n\nДо подготовки task spec проверь task_input: обязательны task_id, title, description, repository.url, repository.revision (ровно 40 hex), scope.in_scope (непустой массив), scope.out_of_scope, acceptance_contract_id, acceptance_criteria (непустой массив), risk_level и human_approval_required. Каждый AC имеет ID AC-число, description и verification из automated/manual/judge. Для automated обязателен verification_details с CHECK-ID. risk_level — low/medium/high/critical; high/critical всегда требуют human_approval_required=true.\n\nСверь acceptance_contract: id/task_id/repository/acceptance_criteria должны совпадать с task_input; каждый check имеет уникальный CHECK-ID, category и required; каждый automated AC ссылается на существующий check.id, а check.criterion_ids включает этот AC-ID. Допустимые категории: test, lint, build, sast, secret_scan, dependency_scan, policy, custom. Несовпадение, неизвестная категория, лишние поля или неверный тип — блокировка.\n\n## Порядок выполнения\n\n1. Сверь task_id, acceptance_contract_id/id, repository URL/SHA и acceptance_criteria посимвольно.\n2. Сохрани ID и текст каждого исходного AC без изменений. Не создавай и не расширяй требования.\n3. Для каждого automated AC проверь verification_details и связь CHECK-ID ↔ criterion_ids.\n4. Скопируй все checks в quality_gates: check_id, category, required. Не теряй checks и не меняй идентификаторы.\n5. Раздели описание на атомарные требования: одно требование — одно наблюдаемое поведение. Для каждого требования укажи покрывающий AC.\n6. Проверь каждое AC: наблюдаемый результат, однозначное условие успеха, метод проверки. Субъективный критерий пометь как непроверяемый.\n7. Заполни scope.in_scope/out_of_scope, constraints и assumptions. В assumptions помещай только неподтверждённые предположения, необходимые для интерпретации.\n8. Риск: low — локальное обратимое поведение; medium — несколько компонентов/совместимость; high — безопасность, данные, production, авторизация, миграции; critical — вероятный необратимый ущерб/компрометация. Для high/critical выставь human_approval_required=true.\n\n## Политика quality gates\n\nПроверь применимость по задаче и scope:\n- изменение поведения требует test;\n- изменение исходного кода требует lint и применимых sast/secret_scan;\n- изменение dependency manifests/lockfiles требует dependency_scan;\n- изменение сборки/CI требует build и/или policy;\n- security/data/auth/migration/production изменения требуют соответствующих специализированных проверок и human approval по риску.\n\nЕсли обязательный для данного изменения gate отсутствует в caller contract, не создавай команду наугад: добавь точный вопрос в blocking_questions, выставь specification_blocked=true и human_approval_required=true. Если блокирующих вопросов нет, выставь specification_blocked=false и верни пустой blocking_questions. Не допускай автоматического accept до добавления проверяемого gate или human review.\n\n## Критерии готовности\n\n- Каждый исходный AC присутствует ровно один раз и без изменения текста.\n- Все automated AC связаны с существующими CHECK-ID и criterion_ids.\n- quality_gates полностью отражает caller-owned checks.\n- Нет выдуманных требований, путей, API, команд и тестов.\n- Противоречия и недостающие данные явно отмечены.\n\n## Остановись, если\n\nНет полного commit SHA, отсутствует acceptance contract или его точная копия, расходятся идентификаторы/AC/CHECK-ID, отсутствует обязательный quality gate или критерий невозможно однозначно понять.\n\n## Передача\n\nВерни только JSON по схеме, встроенной в узел specification: обязательно включи quality_gates и blocking_questions (пустой массив, если блокеров нет). Если blocking_questions не пуст, specification_blocked=true и human_approval_required=true; если пуст, specification_blocked=false. План реализации — ответственность Planner.\n"
     },
     {
       "id": "planning",
@@ -610,7 +677,7 @@
         }
       },
       "prompt": "Ты Specification Judge. Независимо сравни diff с каждым исходным AC, scope и quality_gates. Ищи пропущенные критерии, частичную реализацию, изменение смысла требований, отсутствующие обязательные проверки и неподтверждённые заявления. Не читай заключения других Judge. Верни Judge Report по схеме, встроенной в этот узел.",
-      "appendSystemPrompt": "# Skill: проверка соответствия спецификации\n\nПрименяется Specification Judge. Только чтение. Выход — отдельный Judge Report по JSON Schema, встроенной в узел текущего Judge.\n\n## Порядок проверки\n1. Установи точную проверяемую ревизию и сверь её с task spec и evidence.\n2. Прочитай исходные acceptance criteria и ограничения напрямую; не полагайся на пересказ Implementer.\n3. Для каждого AC проверь наличие ровно одной оценки и проследи цепочку: AC → затронутый код → наблюдаемое поведение → тест/evidence.\n4. Найди отсутствующую, частичную или выходящую за scope реализацию; проверь, не изменены ли сами требования, контракт или критерии.\n5. Если blocking_questions в task spec не пуст, verdict не может быть pass; зафиксируй insufficient_evidence и причину. Сверь quality_gates с verifier evidence: каждый required gate должен иметь реальный результат для той же задачи и ревизии. Проверь, что все automated AC связаны с CHECK-ID и evidence.\n6. Для code changes проверь применимость test/lint/SAST/secret_scan; для dependency changes — dependency_scan; для build/CI changes — build/policy. Отсутствующий применимый required gate означает insufficient_evidence, а не pass.\n7. Не считай отсутствие finding доказательством выполнения.\n\n## Вердикт\n- pass: каждый применимый AC и required quality gate подтверждены.\n- revise: конкретный исправимый дефект без high/critical.\n- fail: нарушение scope/контракта или неприемлемое несоответствие.\n- insufficient_evidence: данных недостаточно.\n\n## Единый протокол Judge Report\n\n1. Сверь task_id и evaluated_revision с task spec, diff и verifier evidence. Неустановленная ревизия означает insufficient_evidence.\n2. Верни ровно одну criteria_assessments на каждый исходный AC: pass, fail, insufficient_evidence или not_applicable (последнее — только если неприменимость следует из контракта).\n3. Проверяй evidence ID по фактическому выводу verifier; ссылка должна относиться к той же задаче и ревизии. Не выдумывай evidence.\n4. Каждый finding должен содержать уникальный ID, severity, category, точный файл/строки, доказательство и минимальную рекомендацию. Отделяй подтверждённый дефект от риска, рекомендации и недостатка evidence.\n5. Верни только JSON по JSON Schema, встроенной в узел текущего Judge: task_id, report_id, judge_role, evaluated_revision, verdict, criteria_assessments, findings, limitations. Не меняй файлы, тесты, контракт или отчёты и не запускай команды.\n\n## Бюджет контекста\n\nЧитай исходные AC, diff, затронутые файлы и ближайший контекст. Не загружай весь репозиторий; проверяй каждое утверждение по точным путям/evidence и передавай короткие findings.\n"
+      "appendSystemPrompt": "# Skill: проверка соответствия спецификации\n\nПрименяется Specification Judge. Только чтение. Выход — отдельный Judge Report по JSON Schema, встроенной в узел текущего Judge.\n\n## Порядок проверки\n1. Установи точную проверяемую ревизию и сверь её с task spec и evidence.\n2. Прочитай исходные acceptance criteria и ограничения напрямую; не полагайся на пересказ Implementer.\n3. Для каждого AC проверь наличие ровно одной оценки и проследи цепочку: AC → затронутый код → наблюдаемое поведение → тест/evidence.\n4. Найди отсутствующую, частичную или выходящую за scope реализацию; проверь, не изменены ли сами требования, контракт или критерии.\n5. Если specification_blocked=true или blocking_questions в task spec не пуст, verdict не может быть pass; зафиксируй insufficient_evidence и причину. Сверь quality_gates с verifier evidence: каждый required gate должен иметь реальный результат для той же задачи и ревизии. Проверь, что все automated AC связаны с CHECK-ID и evidence.\n6. Для code changes проверь применимость test/lint/SAST/secret_scan; для dependency changes — dependency_scan; для build/CI changes — build/policy. Отсутствующий применимый required gate означает insufficient_evidence, а не pass.\n7. Не считай отсутствие finding доказательством выполнения.\n\n## Вердикт\n- pass: каждый применимый AC и required quality gate подтверждены.\n- revise: конкретный исправимый дефект без high/critical.\n- fail: нарушение scope/контракта или неприемлемое несоответствие.\n- insufficient_evidence: данных недостаточно.\n\n## Единый протокол Judge Report\n\n1. Сверь task_id и evaluated_revision с task spec, diff и verifier evidence. Неустановленная ревизия означает insufficient_evidence.\n2. Верни ровно одну criteria_assessments на каждый исходный AC: pass, fail, insufficient_evidence или not_applicable (последнее — только если неприменимость следует из контракта).\n3. Проверяй evidence ID по фактическому выводу verifier; ссылка должна относиться к той же задаче и ревизии. Не выдумывай evidence.\n4. Каждый finding должен содержать уникальный ID, severity, category, точный файл/строки, доказательство и минимальную рекомендацию. Отделяй подтверждённый дефект от риска, рекомендации и недостатка evidence.\n5. Верни только JSON по JSON Schema, встроенной в узел текущего Judge: task_id, report_id, judge_role, evaluated_revision, verdict, criteria_assessments, findings, limitations. Не меняй файлы, тесты, контракт или отчёты и не запускай команды.\n\n## Бюджет контекста\n\nЧитай исходные AC, diff, затронутые файлы и ближайший контекст. Не загружай весь репозиторий; проверяй каждое утверждение по точным путям/evidence и передавай короткие findings.\n"
     },
     {
       "id": "judge_code",
@@ -1355,8 +1422,8 @@
           }
         ]
       },
-      "prompt": "Ты Adjudicator. Сверь task_id, evaluated_revision, четыре точных judge_role/report_id, оценки каждого AC, все required quality_gates, blocking_questions и реальные evidence IDs. Построй матрицу AC→CHECK→quality_gate→четыре Judge. Не голосуй большинством. Failed или отсутствующий required gate либо непустой blocking_questions блокирует accept; high/critical, провал Security, расхождение или нехватка evidence требуют human_review; revise допускается только при исправимых finding без high/critical, пустом blocking_questions и подтверждённых применимых gates. Верни JSON по схеме, встроенной в этот узел.",
-      "appendSystemPrompt": "# Skill: арбитраж инженерных результатов\n\nПрименяется Adjudicator. Не пересказывай четыре отчёта и не голосуй большинством. Решение должно следовать из проверяемых данных.\n\n## Сверка входов\n\n1. Получи спецификацию, caller-owned acceptance contract copy, verification_pre и четыре Judge report.\n2. Проверь одинаковые task_id и evaluated_revision во всех артефактах; revision должна совпадать с проверяемым diff.\n3. Проверь состав Judge: ровно specification, architecture_code, testing, security. Для каждого отчёта проверь report_id, роль, схему и наличие оценки каждого AC.\n4. Сверь evidence_refs с реальными evidence verifier. Несуществующая ссылка или ссылка на другую ревизию не подтверждает вывод.\n5. Построй матрицу: AC → CHECK result → quality_gate category → Specification Judge → Architecture & Code Judge → Testing Judge → Security Judge. Проверь каждый required quality_gate по CHECK-ID и evidence на той же ревизии.\n\n## Решение\n\n- Любой failed обязательный CHECK, отсутствующий required quality_gate или непустой blocking_questions запрещает accept; blocking_questions требует human_review.\n- Для изменений поведения required test gate должен быть verified; для исходного кода — применимые lint/SAST/secret_scan; для dependency manifests/lockfiles — dependency_scan; для build/CI — build/policy.\n- Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.\n- Любой critical/high security или correctness finding → human_review, не автоматический revise.\n- Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.\n- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.\n- reject — результат выходит за scope или риск нельзя устранить допустимой правкой.\n- accept — каждый обязательный CHECK и quality_gate verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.\n- human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.\n\n## Выход\n\nВерни только JSON по JSON Schema, встроенной в узел adjudication: decision, judge_reports, judge_roles, rationale, agreements, disagreements, blocking_findings, required_actions, evidence_refs, human_approval_required и при необходимости human_approval_reason.\n\nКаждое решение ссылается на CHECK-ID, AC-ID, finding ID, report ID или evidence ID. «В целом хорошо» и «большинство согласно» недопустимы.\n\n## Бюджет контекста\n\nНе перечитывай весь репозиторий. Работай с task spec, quality_gates, четырьмя отчётами, verifier evidence и точными finding refs; сверяй только необходимые исходные фрагменты.\n"
+      "prompt": "Ты Adjudicator. Сверь task_id, evaluated_revision, четыре точных judge_role/report_id, оценки каждого AC, все required quality_gates, specification_blocked, blocking_questions и реальные evidence IDs. Построй матрицу AC→CHECK→quality_gate→четыре Judge. Не голосуй большинством. Failed или отсутствующий required gate, specification_blocked=true либо непустой blocking_questions блокирует accept; high/critical, провал Security, расхождение или нехватка evidence требуют human_review; revise допускается только при исправимых finding без high/critical, specification_blocked=false, пустом blocking_questions и подтверждённых применимых gates. Верни JSON по схеме, встроенной в этот узел.",
+      "appendSystemPrompt": "# Skill: арбитраж инженерных результатов\n\nПрименяется Adjudicator. Не пересказывай четыре отчёта и не голосуй большинством. Решение должно следовать из проверяемых данных.\n\n## Сверка входов\n\n1. Получи спецификацию, caller-owned acceptance contract copy, verification_pre и четыре Judge report.\n2. Проверь одинаковые task_id и evaluated_revision во всех артефактах; revision должна совпадать с проверяемым diff.\n3. Проверь состав Judge: ровно specification, architecture_code, testing, security. Для каждого отчёта проверь report_id, роль, схему и наличие оценки каждого AC.\n4. Сверь evidence_refs с реальными evidence verifier. Несуществующая ссылка или ссылка на другую ревизию не подтверждает вывод.\n5. Построй матрицу: AC → CHECK result → quality_gate category → Specification Judge → Architecture & Code Judge → Testing Judge → Security Judge. Проверь каждый required quality_gate по CHECK-ID и evidence на той же ревизии.\n\n## Решение\n\n- Любой failed обязательный CHECK, отсутствующий required quality_gate или specification_blocked=true/непустой blocking_questions запрещает accept; это требует human_review.\n- Для изменений поведения required test gate должен быть verified; для исходного кода — применимые lint/SAST/secret_scan; для dependency manifests/lockfiles — dependency_scan; для build/CI — build/policy.\n- Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.\n- Любой critical/high security или correctness finding → human_review, не автоматический revise.\n- Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.\n- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены, specification_blocked=false, blocking_questions пуст и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.\n- reject — результат выходит за scope или риск нельзя устранить допустимой правкой.\n- accept — каждый обязательный CHECK и quality_gate verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.\n- human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.\n\n## Выход\n\nВерни только JSON по JSON Schema, встроенной в узел adjudication: decision, judge_reports, judge_roles, rationale, agreements, disagreements, blocking_findings, required_actions, evidence_refs, human_approval_required и при необходимости human_approval_reason.\n\nКаждое решение ссылается на CHECK-ID, AC-ID, finding ID, report ID или evidence ID. «В целом хорошо» и «большинство согласно» недопустимы.\n\n## Бюджет контекста\n\nНе перечитывай весь репозиторий. Работай с task spec, quality_gates, четырьмя отчётами, verifier evidence и точными finding refs; сверяй только необходимые исходные фрагменты.\n"
     },
     {
       "id": "verification",
@@ -1482,6 +1549,12 @@
                 "node": "specification",
                 "field": "human_approval_required",
                 "value": false
+              },
+              {
+                "type": "structured_eq",
+                "node": "specification",
+                "field": "specification_blocked",
+                "value": false
               }
             ]
           },
@@ -1582,6 +1655,12 @@
                 "type": "structured_eq",
                 "node": "specification",
                 "field": "human_approval_required",
+                "value": false
+              },
+              {
+                "type": "structured_eq",
+                "node": "specification",
+                "field": "specification_blocked",
                 "value": false
               }
             ]
