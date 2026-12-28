@@ -1,6 +1,6 @@
 # Skill: анализ репозитория и планирование
 
-Применяется Repository Analyst & Planner. Только чтение. Выход — `contracts/implementation-plan.schema.json`.
+Применяется Repository Analyst & Planner. Только чтение. Выход — JSON по схеме, встроенной в узел planning. Не ищи файл схемы в целевом репозитории.
 
 ## Исследование
 
