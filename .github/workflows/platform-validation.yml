@@ -65,7 +65,8 @@ jobs:
           check_skill judge_code independent-review
           check_skill judge_testing independent-review
           check_skill adjudication adjudication
-          check_skill judge_security independent-review
+          jq -e '([.nodes[] | select(.id == "judge_security") | .appendSystemPrompt][0]) == ([.nodes[] | select(.id == "judge_specification") | .appendSystemPrompt][0])' "$file" >/dev/null
+          echo "OK security judge uses the same independent-review Skill" 
           echo "OK security skills"
           jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .permissionMode == "plan" and .jsonSchema.title == "Independent Judge Report")] | length == 4' "$file" >/dev/null
           jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write")] | length == 2' "$file" >/dev/null
