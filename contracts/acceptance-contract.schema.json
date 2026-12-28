@@ -135,7 +135,7 @@
                   },
                   "args": {
                     "type": "array",
-                    "minItems": 18,
+                    "minItems": 19,
                     "items": {
                       "type": "string"
                     },
@@ -145,6 +145,9 @@
                       },
                       {
                         "const": "--rm"
+                      },
+                      {
+                        "const": "--pull=never"
                       },
                       {
                         "const": "--network=none"
@@ -231,7 +234,7 @@
                   },
                   "args": {
                     "type": "array",
-                    "minItems": 18,
+                    "minItems": 19,
                     "items": {
                       "type": "string"
                     },
@@ -241,6 +244,9 @@
                       },
                       {
                         "const": "--rm"
+                      },
+                      {
+                        "const": "--pull=never"
                       },
                       {
                         "const": "--network=none"
