@@ -46,7 +46,7 @@ jobs:
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
           jq -e '.forum == false and .isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
-          jq -e '.maxNodeVisits == 40 and .maxBudgetUsd == 2' "$file" >/dev/null
+          jq -e '.maxNodeVisits == 4 and .maxBudgetUsd == 2' "$file" >/dev/null
           for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
@@ -72,7 +72,7 @@ jobs:
           jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write")] | length == 2' "$file" >/dev/null
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[0].when.all[]; .type == "structured_eq" and .node == "adjudication" and .field == "decision" and .value == "accept")' "$file" >/dev/null
-          jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 2)' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 3)' "$file" >/dev/null
           for pair in "specification:contracts/task-spec.schema.json" "planning:contracts/implementation-plan.schema.json" "adjudication:contracts/adjudication.schema.json"; do
             node="${pair%%:*}"; schema="${pair##*:}"
             expected="$(cat "$schema")"
