@@ -17,7 +17,7 @@
 | Путь | Назначение |
 |---|---|
 | `platform/workflow/workflow.json` | Декларативный WorkflowSpec Claw |
-| `platform/skills/` | Шесть объединённых Skills |
+| `platform/skills/` | Пять объединённых Skills |
 | `contracts/` | JSON Schema входов, контрактов, Judge, арбитража и результатов выпуска |
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
