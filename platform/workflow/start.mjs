@@ -167,7 +167,7 @@ const nodes = [
     jsonSchema: judgeSchema },
   { id: "adjudication", kind: "agent", ...readOnly, inputs: ["judge_specification", "judge_code", "judge_testing", "judge_security"],
     timeoutMs: 1200000, onFailure: "continue", jsonSchema: adjudicationSchema,
-    prompt: "Ты Adjudicator. Сопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Acceptance contract ещё не запускался: не заявляй, что проверки прошли; итоговый router отдельно требует verified от verifier. Верни report_id всех четырёх Judge. evidence_refs — реальные ссылки judge-report:<id> или путь:строки, не выдуманные ev-ID.\n\n" + requestText },
+    prompt: "Ты Adjudicator. Сопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Acceptance contract ещё не запускался: не заявляй, что проверки прошли; итоговый router отдельно требует verified от verifier. Верни report_id всех четырёх Judge и judge_roles ровно ["specification","architecture_code","testing","security"]. evidence_refs — реальные ссылки judge-report:<id> или путь:строки, не выдуманные ev-ID.\n\n" + requestText },
   { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
   { id: "decision_router", kind: "router",
     routes: [{ when: { type: "and", all: [
