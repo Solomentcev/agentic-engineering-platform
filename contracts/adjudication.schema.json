@@ -13,7 +13,8 @@
     "rationale",
     "blocking_findings",
     "evidence_refs",
-    "judge_roles"
+    "judge_roles",
+    "human_approval_required"
   ],
   "properties": {
     "schema_version": {
