@@ -60,11 +60,14 @@ jobs:
           test "$(jq -r '.name' "$file")" = "agentic-engineering-platform"
           test "$(jq '.nodes | length' "$file")" -gt 0
           test "$(jq '[.nodes[].id] | unique | length' "$file")" = "$(jq '.nodes | length' "$file")"
-          for id in task_intake specification planning implementation test_engineering verification_pre judge_specification judge_code judge_testing judge_security adjudication verification decision_router approval_gate exception_gate; do
+          for id in task_intake specification planning implementation test_engineering verification_pre judge_specification judge_code judge_testing judge_security adjudication verification decision_router approval_gate exception_gate workflow_end; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id)' "$file" >/dev/null
           done
-          test "$(jq -r '.nodes[-2].id' "$file")" = "exception_gate"
-          test "$(jq -r '.nodes[-1].id' "$file")" = "approval_gate"
+          test "$(jq -r '.nodes[-3].id' "$file")" = "exception_gate"
+          test "$(jq -r '.nodes[-2].id' "$file")" = "approval_gate"
+          test "$(jq -r '.nodes[-1].id' "$file")" = "workflow_end"
+          jq -e '.nodes[] | select(.id == "exception_gate" or .id == "approval_gate") | .next == "workflow_end"' "$file" >/dev/null
+          jq -e '.nodes[-1] | .kind == "router" and .routes == [] and (has("default") | not)' "$file" >/dev/null
           jq -e '[.nodes[] as $node | ($node.inputs // [])[] as $input | any(.nodes[]; .id == $input)] | all' "$file" >/dev/null
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
