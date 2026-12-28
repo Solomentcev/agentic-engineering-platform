@@ -1,24 +1,26 @@
-# Оценка эффективности workflow
+# Оценка эффективности
 
-Claw уже ведёт durable run ledger. Не дублируем его: report.mjs использует /runs/outcomes и состояние узлов /workflow/<runId>/state.
+Claw Orchestrator ведёт собственный durable run ledger и evidence bundle. Платформа использует штатные сведения Claw и не поддерживает отдельный JS-сборщик или дублирующее хранилище runtime-метрик.
 
-## Автоматически собираемые показатели
+## Runtime-метрики Claw
 
-- Cycle time: durationMs Claw run, медиана в минутах.
-- Verified/refuted/unverified rate: только по runtime verdict; unverified не считается успехом или провалом.
-- Cost per verified: расходы движков/моделей из Claw ledger.
-- Review latency: время от старта до завершения approval_gate или exception_gate.
+Из run ledger и состояния workflow доступны:
+- длительность и время прохождения этапов;
+- завершённость и outcome: verified, refuted или unverified;
+- движки, модели, версии CLI и затраты;
+- попытки, повторы, возобновления и события;
+- Judge outputs, human gates и ссылки на evidence.
 
-## Показатели после выпуска
+Unverified не трактуется как успех.
 
-Claw не знает, были ли после интеграции обнаружены дефекты, потребовался rollback и сколько времени ушло на сопровождение. Эти сведения записываются человеком после выпуска в JSON по contracts/release-outcome.schema.json.
+## Post-release метрики
 
-Пример записи:
+Claw не знает, обнаружены ли дефекты после интеграции, был ли rollback и сколько ресурсов ушло на сопровождение. После выпуска ответственный фиксирует эти данные в JSON по `contracts/release-outcome.schema.json`.
 
 ```json
 {
   "release_id": "REL-001",
-  "run_id": "<run-id>",
+  "run_id": "claw-run-id",
   "task_id": "TASK-001",
   "status": "released",
   "released_at": "2026-12-28T15:00:00Z",
@@ -31,18 +33,10 @@ Claw не знает, были ли после интеграции обнару
 }
 ```
 
-Добавить запись:
+Формулы:
+- Defect escape rate = escaped_defects / (pre_release_defects + escaped_defects).
+- Rollback rate = rolled_back / (released + rolled_back).
+- Maintenance effort — часы сопровождения.
+- Maintenance cost агрегируется отдельно по валюте.
 
-```bash
-node platform/evaluation/record-release.mjs /absolute/path/to/release-outcome.json
-```
-
-Построить сводку:
-
-```bash
-node platform/evaluation/report.mjs
-```
-
-Defect escape rate = escaped_defects / (pre_release_defects + escaped_defects). Rollback rate = rolled_back / (released + rolled_back). Maintenance cost агрегируется отдельно по валюте; maintenance effort — в часах. Показатели без достаточных данных выводятся как null, а не как ноль.
-
-Данные выпуска хранятся вне репозитория в XDG_DATA_HOME/agentic-engineering-platform/release-outcomes.jsonl (по умолчанию ~/.local/share/agentic-engineering-platform/...).
+Отсутствующие данные остаются неизвестными, а не подменяются нулём.
