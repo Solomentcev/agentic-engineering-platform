@@ -42,7 +42,7 @@ jobs:
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
           jq -e '.isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
-          jq -e '.forum == false and .maxNodeVisits == 40 and .maxBudgetUsd == 2' "$file" >/dev/null
+          jq -e '.maxNodeVisits == 40 and .maxBudgetUsd == 2' "$file" >/dev/null
           for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
@@ -53,8 +53,13 @@ jobs:
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.args.prefixItems[2].const] | all(. == "--pull=never")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e 'has("forum") | not' "$file" >/dev/null
           jq -e '.maxBudgetUsd > 0 and .maxBudgetUsd <= 2' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .jsonSchema == "contracts/judge-report.schema.json" and (.prompt | contains("platform/skills/independent-review.md")))] | length == 4' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write" and (.prompt | contains("platform/skills/implementation-and-testing.md")))] | length == 2' "$file" >/dev/null
+          jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .jsonSchema == "contracts/judge-report.schema.json" and (.appendSystemPrompt | contains("# Skill: независимая инженерная проверка")))] | length == 4' "$file" >/dev/null
+          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write" and (.appendSystemPrompt | contains("# Skill: реализация и инженерия тестирования")))] | length == 2' "$file" >/dev/null
+          for pair in "specification:requirements-engineering" "planning:repository-analysis-and-planning" "implementation:implementation-and-testing" "test_engineering:implementation-and-testing" "judge_specification:independent-review" "judge_code:independent-review" "judge_testing:independent-review" "adjudication:adjudication"; do
+            node="${pair%%:*}"; skill="${pair##*:}"
+            jq -r --arg id "$node" '.nodes[] | select(.id == $id) | .appendSystemPrompt' "$file" | cmp -s - "platform/skills/$skill.md"
+          done
+          jq -r '.nodes[] | select(.id == "judge_security") | .appendSystemPrompt' "$file" | cmp -s - <(cat platform/skills/independent-review.md; printf '\\n\\n'; cat platform/skills/security-review.md)
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
       - name: Проверить каталог Skills
         run: |
