@@ -75,8 +75,11 @@ jobs:
           jq -e '.maxBudgetUsd == 2' platform/workflow/run-options.json >/dev/null
           jq -e '.mcp.servers.clawo.type == "local" and .mcp.servers.clawo.command == ["clawo-mcp"] and .mcp.servers.clawo.protocol == "legacy"' operator/opencode.json >/dev/null
           jq -e '.mcp.servers.clawo.environment.CLAWO_MCP_TOOLS == "workflow_start,workflow_status,workflow_list,workflow_resume,workflow_cancel,workflow_steer,workflow_approve"' operator/opencode.json >/dev/null
-          jq -e '.defaults.engine == "opencode" and (.engines | type == "object")' operator/claw-config.json >/dev/null
+          jq -e '.defaults == {"engine":"opencode"} and .engines == {}' operator/claw-config.json >/dev/null
           jq -e '.mcp.servers.clawo.environment.CLAWO_CONFIG == "./claw-config.json"' operator/opencode.json >/dev/null
+          grep -F '**/server-token' .gitignore >/dev/null
+          grep -F '**/.claw-orchestrator/' .gitignore >/dev/null
+          grep -Fx '.env' .gitignore >/dev/null
           for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
