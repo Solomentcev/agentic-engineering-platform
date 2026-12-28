@@ -357,15 +357,19 @@ find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
 
 **Локальный аудит не выполнен из этой сессии:** удалённый GitHub API не предоставляет доступ к пользовательскому процессу и `~/.claw-orchestrator`. Предыдущие результаты не подменяют текущую проверку.
 
-## 12. Обновлённый статус
+## 12. Текущий статус платформы
 
-- **Claw Orchestrator:** условно выбран как основной workflow runtime первого этапа; см. `ARCHITECTURE_BASELINE.md`.
-- **OpenHands:** не включён в обязательный начальный стек; может рассматриваться позднее как execution backend, если даст измеримое преимущество в изоляции или совместимости агентов.
-- **Temporal и LangGraph:** не выбраны; не добавляем второй workflow runtime и не переносим orchestration logic в собственный код.
-- **Собственный оркестратор:** исключён.
-- **Допуск к недоверенному коду:** No-Go до подтверждения изоляции агента и verifier, сетевых ограничений, защиты acceptance/evidence и блокирующего human approval.
-- **Следующий этап:** реализация первого сквозного workflow согласно `ARCHITECTURE_BASELINE.md`; сначала проверяется минимальная конфигурация одного агента и безопасной среды, затем добавляются независимые Judge-роли.
-
+- **Orchestration runtime:** Claw Orchestrator 8.15.1. Собственный оркестратор и второй workflow runtime не создаются.
+- **Execution engines:** WorkflowSpec назначает Codex CLI для записи в workspace-write и OpenCode для read-only анализа/Judge. Реальные engine/model defaults и их доступность в текущей локальной конфигурации не подтверждены.
+- **Workflow:** декларативный end-to-end WorkflowSpec находится в platform/workflow/workflow.json: Specification, Planning, Implementer, Test Engineer, два verifier этапа, четыре независимых Judge, Adjudicator, router и human gates; предусмотрены два цикла исправлений.
+- **Роли и Skills:** девять ролей и пятнадцать Skills — восемь универсальных и семь доменных. Skills синхронизируются с appendSystemPrompt через CI.
+- **Контракты:** JSON Schema для task input, task spec, plan, acceptance contract, Judge reports, adjudication, evidence и release outcome. Task spec переносит quality_gates и blocking_questions; specification_blocked/human_approval_required блокируют автоматический accept/revise.
+- **Harness:** добавлены базовый Containerfile verifier image и локальный preflight rootless Podman. Ни preflight, ни реальный запуск verifier в пользовательской среде пока не выполнены.
+- **CI:** GitHub Actions проверяет JSON/Schema, WorkflowSpec topology, соответствие Skills, security fields, intake templates, quality gates и shell preflight. Зелёный CI подтверждает статическую целостность, не runtime.
+- **Delivery/evaluation:** workflow не выполняет push/merge/deploy; завершение требует human approval. Claw ledger и release-outcome schema/template предназначены для сбора метрик.
+- **OpenHands:** не включён в обязательный начальный стек.
+- **No-Go:** сохраняется до подтверждения локальной rootless изоляции verifier и агентских sandbox, защиты секретов/контрактов/evidence, реального human approval и recovery.
+- **Следующий блокирующий этап:** локально выполнить preflight под тем же OS-пользователем, что запускает clawo serve; затем проверить engines и провести сквозной smoke run на отдельном benchmark-клоне. LB_Calc_Web и одноразовое Java-приложение не использовать.
 
 ### 11.1. Фактические результаты локального аудита (2026-12-25)
 
@@ -402,4 +406,4 @@ find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
 - **Failed:** OpenRouter GLM 5.3 Free в первом fanout; GigaCode Custom Engine из-за отсутствующей конфигурации; OpenCode/Qwen3 во втором fanout.
 - Нулевой `costUsd` в записях не следует трактовать как доказательство отсутствия всех затрат или как оценку производительности.
 
-Результаты локального аудита остаются историческим свидетельством и не подтверждают работоспособность текущей реализации. В репозитории хранится декларативный WorkflowSpec Claw 8.15.1, девять ролей, четыре Judge, шесть Skills и JSON Schema. Локальный Claw runtime, подключённые engines, OS sandbox, изоляция verifier, evidence/recovery и реальный сквозной запуск ещё не подтверждены. Следующий блокирующий этап — воспроизводимая проверка на отдельном benchmark-клоне после закрытия No-Go по безопасности. Старые runs не возобновлять; LB_Calc_Web не использовать для экспериментов.
+Результаты аудита 2026-12-25 остаются историческим свидетельством и не подтверждают работоспособность текущей реализации. На текущем HEAD в репозитории находятся декларативный WorkflowSpec Claw 8.15.1, девять ролей, четыре Judge, пятнадцать Skills, контракты, шаблоны, verifier Containerfile и preflight. Статический CI проходит, но локальный Claw runtime, актуальные engine/model defaults, OS sandbox, изоляция verifier и реальный сквозной запуск не подтверждены. No-Go сохраняется до локальной проверки; после неё нужен воспроизводимый benchmark-клон. Старые runs не возобновлять; LB_Calc_Web и одноразовое Java-приложение не использовать.
