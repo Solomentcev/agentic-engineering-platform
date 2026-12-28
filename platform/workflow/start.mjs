@@ -41,7 +41,7 @@ function checkPodman(image) {
   const found = spawnSync("podman", ["image", "exists", image], { env, stdio: "ignore" });
   if (found.error || found.status !== 0) die("локальный образ " + image + " не найден; pull запрещён");
 }
-function clawContract(contract, image) {
+function buildClawContract(contract, image) {
   if (!Array.isArray(contract.checks) || contract.checks.length === 0) die("в acceptance contract отсутствует checks[]");
   const checks = contract.checks.map((entry, index) => {
     if (!entry || typeof entry.id !== "string" || !entry.spec) die("checks[" + index + "] должен содержать id и spec");
@@ -181,7 +181,7 @@ const nodes = [
     prompt: "Результат не прошёл полный маршрут: verifier не подтвердил контракт, отсутствует Judge, есть блокирующие замечания или Adjudicator не принял результат. Просмотри ошибки и свидетельства. Одобрение означает только ознакомление с исключением, не разрешение на доставку. Для отказа используй reject." }
 ];
 const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: "worktree", maxNodeVisits: 20, forum: true, nodes };
-const clawContract = clawContract(contract, execution.image);
+const runtimeContract = buildClawContract(contract, execution.image);
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
 const token = process.env.OPENCLAW_SERVER_TOKEN || (() => {
   try { return fs.readFileSync(path.join(os.homedir(), ".openclaw", "server-token"), "utf8").trim(); }
@@ -193,7 +193,7 @@ try {
   response = await fetch(apiBase + "/workflow/new", {
     method: "POST",
     headers: { "content-type": "application/json", ...(token && token !== "disabled" ? { authorization: "Bearer " + token } : {}) },
-    body: JSON.stringify({ spec, cwd: repoPath, contract: clawContract }),
+    body: JSON.stringify({ spec, cwd: repoPath, contract: runtimeContract }),
     signal: AbortSignal.timeout(30000)
   });
 } catch (error) { die("не удалось обратиться к Claw API " + apiBase + ": " + error.message); }
