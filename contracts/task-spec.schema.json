@@ -14,7 +14,8 @@
     "constraints",
     "acceptance_contract_id",
     "acceptance_criteria",
-    "risk_level"
+    "risk_level",
+    "human_approval_required"
   ],
   "properties": {
     "schema_version": {
