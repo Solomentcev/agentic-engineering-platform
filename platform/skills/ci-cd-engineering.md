@@ -1,9 +1,15 @@
-# Skill: инженерия CI/CD
+# CI/CD и цепочка поставки
 
-**Подключение:** Implementer при изменении pipeline/build/scan/artifact/delivery.
+**Применение:** Implementer при изменении build, pipeline, scans, artifacts, release или deploy.
 
-Установи CI-платформу, triggers, jobs/stages, permissions, required checks и branch protection. Проследи checkout→dependencies→build/test/scan→artifact→deploy. Определи, какие события запускают недоверенный код и какие credentials доступны job.
+1. Проследи triggers → checkout → dependencies → build/tests/scans → artifact → deploy. Найди reusable workflows, environments, branch rules и job permissions.
+2. Для каждого job установи источник кода, кто его запускает, доступные secrets/permissions и возможные внешние эффекты.
+3. Минимизируй permissions. Недоверенный PR/fork code не должен получать write/deploy credentials. Секреты доступны только нужным шагам.
+4. Фиксируй actions/images на immutable SHA/digest, если поддерживается; проверь provenance artifacts и cache isolation.
+5. Установи timeout, concurrency/cancel и cleanup. Не кэшируй токены и данные между trust boundaries.
+6. Не удаляй required checks, не добавляй skip/continue-on-error для обязательных gates, не маскируй ошибки. Deploy только из проверенной ревизии и с human approval.
 
-Минимизируй permissions; pin actions/images на immutable SHA/digest; изолируй jobs; не передавай write/deploy credentials недоверенному PR-коду. Не ослабляй required checks и не добавляй skip обходы. Проверь provenance artifacts/cache, секреты в логах, timeout, concurrency и cleanup. Delivery/production требует human approval; агент не выполняет release.
+Проверь: обязательный job падает при ошибке шага. Свяжи jobs с AC/CHECK-ID. Branch protection/secrets подтверждай evidence. Не выполняй deploy.
 
-Укажи конкретные jobs и gates. Не утверждай, что branch protection/scan включены, пока это не подтверждено конфигурацией/настройками.
+## Проверка и приёмка
+Каждый изменённый job связан с AC/CHECK-ID; обязательный шаг при ошибке блокирует pipeline. Branch protection и secrets считаются настроенными только при наличии фактического evidence.

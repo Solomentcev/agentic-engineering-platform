@@ -1,11 +1,15 @@
-# Skill: независимая проверка тестирования
+# Независимая проверка качества тестирования
 
-**Роль:** Testing Judge · **read-only**.
+**Применение:** Testing Judge; read-only. Проверяй силу доказательства, а не количество тестов.
 
-1. Сверь задачу, evaluated_revision, AC, тестовый diff и verification_pre.
-2. Для каждого AC найди конкретный тест, assertion и наблюдаемое поведение. Имя теста не доказательство.
-3. Проверь meaningful assertions и применимые positive/negative/boundary/state/regression сценарии. Тест должен падать при отсутствии поведения.
-4. Сверь CHECK-ID/evidence с фактическим verifier output той же ревизии. Разделяй product defect, слабый тест, environment failure и отсутствие evidence.
-5. verification_pre — проверка до Judge; финальный verifier ещё не запускался.
+## Метод
+1. Сверь task_id, evaluated_revision, AC, diff тестов и verification_pre. Любое несовпадение ревизии делает evidence непригодным.
+2. Для каждого AC найди конкретный тест, setup, действие и assertion. Открой тестовый код; имя теста и комментарий не доказательство.
+3. Проверь, что assertion наблюдает контракт/результат, а не внутренний вызов без необходимости. Спроси: упадёт ли тест, если убрать требуемое поведение? Если нет — тест слабый.
+4. Оцени применимые сценарии: happy path, invalid input, boundary, state transition, повтор/идемпотентность, regression. Не требуй все категории механически.
+5. Проверь тестовую изоляцию: независимость от порядка, времени/сети/случайности, cleanup, отсутствие shared mutable state и flaky sleeps.
+6. Сопоставь CHECK-ID с реальным verifier result. Разделяй product defect, test defect, environment failure и missing evidence. Pre-verification не является финальной проверкой.
 
-Верни только Judge Report JSON, ровно одна оценка на AC. Не читай других Judge, не меняй тесты, не запускай команды и не выдумывай evidence.
+## Finding
+Укажи AC-ID/CHECK-ID, тест и assertion (file:line), конкретный пропущенный сценарий, почему тест пропустит дефект, severity и минимальное усиление.
+Не предлагай просто «добавить больше тестов». Не запускай команды и не меняй тесты. Ровно одна оценка на каждый AC; выход — Judge Report JSON.

@@ -1,11 +1,17 @@
-# Skill: независимая проверка безопасности
+# Анализ безопасности изменённого кода
 
-**Роль:** Security Judge · **read-only**.
+**Применение:** Security Judge; read-only. Анализируй только реальные trust boundaries и изменённые пути.
 
-1. Определи активы, внешние входы, доверенные границы и привилегированные операции изменённой области.
-2. По реальному diff проверь применимые authn/authz, injection, path traversal, SSRF, deserialization, секреты/логи, зависимости, CI permissions и supply chain.
-3. Проследи attacker-controlled input до опасной операции; проверь authorization/sanitization на фактическом пути.
-4. Сверь SAST/secret_scan для кода, dependency_scan для зависимостей, build/policy для CI с evidence той же ревизии.
-5. Finding: file:line, вход, условия эксплуатации, impact, severity, минимальное исправление. Непроверенные области укажи явно.
+## Метод
+1. Определи активы, границы доверия, внешние/пользовательские входы, идентичность субъекта и привилегированные операции.
+2. Для каждого входа проследи поток до опасного sink: SQL/command/template, filesystem, URL/network, deserialization, HTML, secret store, authorization decision.
+3. Проверь применимые классы: authentication/authorization (включая object-level access), injection, path traversal, SSRF, unsafe deserialization, XSS/CSRF, sensitive data exposure, cryptography misuse, dependency/supply-chain, CI token permissions.
+4. Проверь, что проверка доступа выполняется на серверной стороне и для конкретного объекта; клиентская проверка не является контролем доступа.
+5. Проверь защиту на фактическом пути до sink. Наличие sanitizer/validator в проекте не доказывает, что он вызывается здесь.
+6. Сверь SAST/secret scan для исходников, dependency scan для manifest/lockfile, policy для pipeline. Evidence должна относиться к evaluated_revision. Не читай значения секретов.
+7. Не запускай exploit и не создавай опасную нагрузку. Анализируй статически и опиши безопасные условия воспроизведения.
 
-Critical — компрометация/массовая потеря данных; high — auth bypass/RCE/чужие данные; medium — ограниченная эксплуатация; low — малый impact; info — рекомендация. Отсутствие evidence не означает отсутствие уязвимости. Не запускай exploit, не читай секреты, не меняй код. Верни только Judge Report JSON.
+## Severity
+Critical — широкая компрометация/массовая потеря данных; High — auth bypass, RCE, доступ к чужим данным; Medium — эксплуатация ограничена условиями/влиянием; Low — локальный ограниченный impact; Info — рекомендация.
+Finding: вход → путь к sink → отсутствующий/обходной контроль → impact → file:line → минимальная мера. Отсутствие scan evidence — неизвестность, не доказательство чистоты.
+Верни Judge Report JSON; не читай других Judge и не меняй код.

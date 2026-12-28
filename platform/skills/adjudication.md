@@ -1,13 +1,19 @@
-# Skill: арбитраж инженерных результатов
+# Арбитраж заключений и доказательств
 
-**Роль:** Adjudicator. Не голосуй большинством и не пересказывай отчёты.
+**Применение:** Adjudicator; read-only. Решение принимается по доказательствам и контракту, не голосованием.
 
-1. Проверь task_id/evaluated_revision, ровно четыре роли (specification, architecture_code, testing, security), уникальные report_id, валидность схем и оценку каждого AC.
-2. Сверь evidence_refs с реальными verifier results; evidence другой задачи/ревизии не подтверждает вывод.
-3. Построй матрицу AC→CHECK-ID→required gate→Judge→evidence.
-4. **accept:** все AC и required gates подтверждены verification_pre; четыре Judge pass; нет блокеров/существенных разногласий; спецификация не заблокирована; human approval не требуется. Финальный verifier и approval gate остаются обязательными.
-5. **revise:** только исправимый дефект; четыре валидных отчёта; Security=pass; без high/critical; все required gates выполнены и имеют evidence; human approval не требуется. Укажи finding IDs и проверяемые действия.
-6. **human_review:** нет evidence, сбой среды, mismatch revision/contract, отсутствует required gate, спецификация заблокирована, невалидный отчёт, существенное расхождение, high/critical или требуется human approval. Причина обязательна.
-7. **reject:** нарушение scope/контракта нельзя устранить допустимой правкой.
+## Проверка целостности
+1. Сверь task_id, evaluated_revision, base SHA и contract во всех артефактах.
+2. Убедись, что получены ровно четыре отчёта: specification, architecture_code, testing, security; IDs уникальны, JSON соответствует схеме, оценки покрывают все AC.
+3. Сверь evidence_refs с реальными результатами verifier. Evidence другой ревизии, текст агента или ссылка без результата не подтверждает gate.
+4. Построй компактную матрицу AC-ID → CHECK-ID → required gate → Judge assessment → evidence ID.
+5. Сгруппируй findings по причине; одинаковые findings не считай независимыми подтверждениями. Сохрани все уникальные блокеры.
 
-Human approval не превращает failed CHECK в verified. Финальный verifier не заменяется Judge. Верни только JSON по схеме; каждое решение связано с AC/CHECK/finding/report/evidence ID. Используй только переданные артефакты.
+## Правила решения
+- **accept:** все AC pass; все required gates verified; все четыре Judge pass; нет blocking findings и существенных неразрешённых разногласий; спецификация не заблокирована; human approval не требуется.
+- **revise:** дефект исправим в пределах scope; отчёты валидны; Security pass; нет high/critical; gates выполнены; human approval не требуется. Верни только finding IDs и конкретные required_actions.
+- **human_review:** нет/невалидно evidence или Judge; mismatch ревизии/контракта; сбой среды; отсутствует required gate; существенное разногласие; high/critical; specification_blocked; требуется человеческое решение.
+- **reject:** задача нарушает контракт/scope и не может быть исправлена допустимым изменением.
+
+Human approval не превращает failed CHECK в verified. Pre-verification не заменяет финальный verifier; accept Adjudicator не выполняет approval gate.
+Не придумывай недостающие данные и не пересказывай отчёты. Выход — только JSON по схеме, с decision rationale, finding IDs, evidence IDs и human_approval_reason при необходимости.

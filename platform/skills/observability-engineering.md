@@ -1,9 +1,16 @@
-# Skill: наблюдаемость и диагностика
+# Наблюдаемость и диагностика
 
-**Подключение:** Implementer при изменении logs/metrics/traces/dashboards/alerts.
+**Применение:** Implementer при изменении logs, metrics, traces, dashboards или alerts.
 
-Подтверди стек сбора, форматы, storage, dashboards и alert rules. Найди существующие сигналы/correlation IDs; не дублируй их. Каждый новый сигнал свяжи с AC или конкретным диагностическим решением.
+1. Подтверди библиотеки, формат, collector/exporter, storage, conventions и существующие correlation IDs.
+2. Сформулируй диагностический вопрос: какую неисправность сигнал обнаружит и какое действие позволит выполнить? Без ответа сигнал не добавляй.
+3. Logs: структурированные поля/event names; не записывай токены, пароли, персональные и чувствительные данные.
+4. Metrics: имя, единицы, counter/gauge/histogram, bounded labels. Не помещай user/request ID и произвольные URL в labels (high cardinality).
+5. Traces: корректная propagation и parent/child spans; attributes ограничены и не содержат секретов/payload.
+6. Alerts: выражение, порог, окно, severity, owner/action/runbook; исключи шум и дублирование.
+7. Учти sampling, retention, scrape interval, cardinality, стоимость и отказ telemetry backend.
 
-Логи: структурированные поля и уровни; не писать пароли, токены, персональные/чувствительные данные. Метрики: измеряемая величина, единицы, bounded labels; избегай высокой cardinality. Traces: корректные spans и безопасные attributes. Alerts: выражение, порог, окно, severity и ожидаемое действие; оцени шум. Учитывай sampling, retention, scrape/export и стоимость.
+Для каждого сигнала укажи AC, диагностический сценарий, источник и способ проверки. Не утверждай runtime/production работу без evidence.
 
-Готовность: код/конфигурация связаны с AC и сценарием диагностики. Работающий мониторинг подтверждается только runtime evidence.
+## Приёмка
+Каждый новый сигнал связан с AC и диагностическим сценарием; runtime-работа подтверждается только evidence из работающей среды.

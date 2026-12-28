@@ -1,9 +1,13 @@
-# Skill: backend- и database-разработка
+# Backend и базы данных
 
-**Подключение:** Implementer при backend/API/SQL/ORM/schema changes.
+**Применение:** Implementer при изменении API, backend, SQL/ORM, схемы или миграций. Используй только подтверждённый manifest-ами стек.
 
-Подтверди версии языка/runtime/framework/build tool/ORM/driver/СУБД по manifests. Проследи API/message/job→validation/auth→domain logic→transaction→persistence/external effect→response. Найди существующие DTO, error handling, transaction boundaries, repository patterns и миграции.
+1. Подтверди версии языка, framework, build tool, ORM, driver и СУБД. Проследи маршрут: endpoint/consumer/job → auth/validation → service/domain → transaction → repository/SQL/external call → response.
+2. Найди существующие DTO, exception mapping, transaction boundaries, query patterns, migrations и тестовые аналоги. Проверь callers и serialization.
+3. **API:** сохрани методы, поля, nullability, status/error и serialization contracts; breaking change требует отдельного AC и плана совместимости.
+4. **SQL/ORM:** параметры вместо конкатенации; проверь join cardinality, N+1, pagination/order, predicates/indexes, объём чтения и constraints.
+5. **Transactions:** определи атомарную бизнес-операцию, rollback и partial failure. Внешний HTTP-вызов не становится частью DB-транзакции.
+6. **Concurrency:** проверь lost update, unique race, isolation/locking, duplicate execution и idempotency, если путь допускает повторы.
+7. **Migrations:** совместимость старой/новой версии; expand → migrate/backfill → contract; lock/downtime/recovery. Не переписывай применённые миграции и не делай destructive change без human approval.
 
-Сохраняй API/serialization/error contracts и совместимость, если AC не требует обратного. Для Spring проверяй DI/bean lifecycle, validation, security chain и transaction boundary в затронутом пути. Для SQL/ORM — параметры, constraints, индексы, N+1 и объём чтения. Для миграций — порядок, совместимость старой/новой версии и recovery. Для concurrency — isolation, locking, lost updates, deadlocks и retry semantics. Не добавляй слой/библиотеку без причины.
-
-Готовность: минимальный diff, каждый файл связан с PLAN/AC; отдельно указаны миграции, совместимость и непроверенное. Не удаляй данные и не переписывай историю миграций без явного scope и human approval.
+Приёмка: минимальный diff, PLAN/AC на файл; указаны влияние на API/данные и непроверенное.

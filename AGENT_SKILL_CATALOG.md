@@ -1,6 +1,6 @@
 # Роли и Skills платформы
 
-Роль определяет ответственность, входы, полномочия и результат. Skill задаёт повторяемую методику. Workflow запускает роли и передаёт только нужные артефакты. Project Context содержит только сведения целевого репозитория, необходимые текущему этапу.
+Роль определяет ответственность, входы, полномочия и результат. Skill — специализированная рабочая методика, а не описание желаемого поведения. Workflow запускает роли и передаёт только нужные артефакты.
 
 ## Роли
 
@@ -9,65 +9,74 @@
 | Роль | Ответственность | Вход → результат | Доступ |
 |---|---|---|---|
 | Specification Agent | Формализация требований/gates | task input + contract → Task Spec | Read-only |
-| Repository Analyst & Planner | Анализ репозитория и декомпозиция | Spec + base SHA → DAG | Read-only |
-| Implementer | Изменение production-кода | PLAN + scope → diff | Worktree write |
-| Test Engineer | Сценарии, автотесты, harness | AC + код/тесты → assertions map | Worktree write |
+| Repository Analyst & Planner | Исследование кода и декомпозиция | Spec + base SHA → DAG с реальными путями и тестами | Read-only |
+| Implementer | Изменение production-кода | PLAN + scope → ограниченный diff | Worktree write |
+| Test Engineer | Дизайн/автоматизация тестов | AC + код/тесты → тесты и assertions map | Worktree write |
 | Specification Judge | Проверка AC/scope | Spec + diff + evidence → report | Read-only |
-| Architecture & Code Judge | Проверка корректности/архитектуры | Spec + diff → report | Read-only |
-| Testing Judge | Проверка assertions/evidence | AC + tests + verifier → report | Read-only |
-| Security Judge | Проверка угроз/gates | Diff + trust boundaries → report | Read-only |
-| Adjudicator | Формальное решение | 4 reports + evidence → decision | Read-only |
+| Architecture & Code Judge | Проверка корректности и архитектуры | Spec + diff → воспроизводимые findings | Read-only |
+| Testing Judge | Проверка силы тестов | AC + tests + verifier → report | Read-only |
+| Security Judge | Проверка trust boundaries и gates | Diff + security evidence → report | Read-only |
+| Adjudicator | Формальное решение | 4 независимых reports + evidence → decision | Read-only |
 
 ## Skills
 
-### Универсальные (8)
-| Skill | Роль | Выход |
+### Методики по этапам SDLC
+
+| Skill | Владелец | Что делает агент |
 |---|---|---|
-| requirements-engineering | Specification Agent | Task Spec с исходными AC и quality gates |
-| repository-analysis-and-planning | Planner | Проверяемый DAG, пути, зависимости, риски |
-| implementation-and-testing | Implementer, Test Engineer | Ограниченный diff с PLAN/AC трассировкой |
-| specification-review | Specification Judge | Оценка каждого AC/evidence |
-| architecture-code-review | Architecture & Code Judge | Findings по фактическому пути кода |
-| testing-review | Testing Judge | AC→assertion→CHECK/evidence |
-| security-review | Security Judge | Threat path, severity, security evidence |
-| adjudication | Adjudicator | Формальное решение и required actions |
+| `requirements-engineering` | Specification Agent | Проверяет контракт, однозначность AC, связи AC↔CHECK и обязательные gates; блокирует неполные требования |
+| `repository-analysis-and-planning` | Planner | Прослеживает реальные call/data paths, связанные assertions, affected paths и строит проверяемый DAG |
+| `implementation-and-testing` | Implementer / Test Engineer | Даёт два раздельных режима: минимальное изменение поведения и проектирование проверок |
+| `specification-review` | Specification Judge | Строит трассу AC→code→assertion→verifier evidence |
+| `architecture-code-review` | Architecture & Code Judge | Проверяет фактические потоки данных/управления, ошибки, контракты, транзакции и конкуренцию |
+| `testing-review` | Testing Judge | Проверяет, что тест действительно упадёт при отсутствии требуемого поведения |
+| `security-review` | Security Judge | Прослеживает недоверенный ввод до опасной операции и проверяет применимые контроли |
+| `adjudication` | Adjudicator | Сверяет ревизии, четыре отчёта, AC/CHECK и evidence; решает по правилам, не голосованием |
 
-### Доменные (4)
-| Skill | Когда включать |
+### Условные доменные методики
+
+| Skill | Подключать только если изменяется |
 |---|---|
-| backend-and-database-development | Backend/API/SQL/ORM/schema changes |
-| ci-cd-engineering | Pipeline/build/scan/artifact/delivery changes |
-| observability-engineering | Logs/metrics/traces/alerts changes |
-| test-engineering | Test design/automation/harness/diagnostics; Java/Spring — только при подтверждённом стеке |
-
-Всего 12 Skills. Четыре разрозненных тестовых Skills объединены в один test-engineering; отдельных ролей под язык/проект нет.
+| `backend-and-database-development` | Backend/API/SQL/ORM/schema/migrations |
+| `ci-cd-engineering` | Build/pipeline/scans/artifacts/release/deploy |
+| `observability-engineering` | Logs/metrics/traces/dashboards/alerts |
+| `test-engineering` | Test design/automation/harness/diagnostics |
 
 ## Матрица Role → Skill
-| Роль | Всегда | Условно |
+
+| Роль | Обязательный Skill | Условный Skill |
 |---|---|---|
 | Specification Agent | requirements-engineering | — |
 | Planner | repository-analysis-and-planning | — |
 | Implementer | implementation-and-testing | backend-and-database-development; ci-cd-engineering; observability-engineering |
-| Test Engineer | implementation-and-testing; test-engineering | Java/Spring-раздел внутри test-engineering |
+| Test Engineer | implementation-and-testing; test-engineering | — |
 | Specification Judge | specification-review | — |
 | Architecture & Code Judge | architecture-code-review | — |
 | Testing Judge | testing-review | — |
 | Security Judge | security-review | — |
 | Adjudicator | adjudication | — |
 
-## Дисциплина малого контекстного окна
+## Правила проектирования Skills
 
-1. Передавать только артефакты, нужные текущей роли; не дублировать спецификацию и исходники в промпте.
-2. Исследовать по AC и affected paths, а не читать весь репозиторий.
-3. План — короткий DAG: задача, пути, зависимости, AC, gates, риск.
-4. Implementer/Test Engineer получают сводку Adjudicator, а не четыре полных Judge reports повторно.
-5. Judge имеют независимые контексты и не видят отчёты друг друга.
-6. Repair loop использует finding IDs и изменённые пути; не повторяет первичный анализ.
-7. Ответы — только требуемый JSON/короткий отчёт; не копировать код, логи и большие документы.
-8. Не обрезать AC, security constraints и evidence ради экономии токенов. Если критичный контекст не помещается — остановить этап и декомпозировать/сжать доказательный пакет.
+1. Skill описывает повторяемую инженерную работу, которую роль действительно выполняет; роль задаёт полномочия, Skill — метод.
+2. Внутри — последовательность действий, точки принятия решения, конкретные проверки, критерии завершения и условия остановки.
+3. Общие советы («пиши чистый код», «покрой тестами») не считаются инструкцией и не заменяют процедуру.
+4. Доменные детали условны: подтверждай стек и версии по репозиторию, не навязывай Java/Spring или конкретный инструмент незнакомому проекту.
+5. Неизвестное маркируй как unknown. Не выдумывай пути, команды, тесты, доказательства или состояние инфраструктуры.
+6. Каждая рекомендация должна иметь связь с AC, риском или проверяемым качеством; не добавляй абстракции/инструменты ради полноты.
+7. Исполнители получают только свои режимы работы; Judge не исправляет код, Implementer не выносит независимый вердикт.
 
-## Независимость и ограничения
+## Оценка качества
 
-Specification/Planner/Judges/Adjudicator — read-only. Implementer/Test Engineer — только назначенная область в worktree. Judges независимы; Adjudicator видит все четыре отчёта. Агентам запрещены push/merge/deploy/release. Human gates обязательны для критичных/необратимых действий. Git worktree не доказывает OS-изоляцию; Harness No-Go сохраняется до локальных проверок.
+Проверочные сценарии для требований, планирования, тестирования, security review, adjudication, backend и CI/CD: `platform/evaluations/skill-quality-cases.md`. Сценарии задают ожидаемое поведение и критические провалы; они не считаются пройденными, пока не выполнены на реальном Claw/runtime с фиксацией модели, ревизии, входного контекста и результата.
 
-Claw 8.15.1 не загружает Skill по файловому пути: тексты встраиваются в `appendSystemPrompt`; CI проверяет идентичность встроенного текста каноническим Skill-файлам.
+## Контекст и доставка в Claw
+
+- Claw 8.15.1 в текущей конфигурации не загружает Skills по файловому пути. Канонические тексты хранятся в `platform/skills/*.md` и копируются в `appendSystemPrompt` соответствующих узлов `platform/workflow/workflow.json`.
+- CI проверяет идентичность встроенного текста каноническому Skill и ограничивает размер контекста. Изменять Skill без синхронизации Workflow нельзя.
+- Implementer получает базовую методику и только применимые доменные методики; Test Engineer — базовую методику и test-engineering. Judges получают только свою методику и необходимые входные артефакты.
+- Для малых моделей: читай только affected paths; передавай ID и короткие evidence references вместо повторных копий кода/логов; в repair loop работай только по finding IDs. Не удаляй AC/security constraints ради экономии контекста.
+
+## Ограничения
+
+Specification/Planner/Judges/Adjudicator — read-only. Implementer/Test Engineer — только назначенная область в worktree. Judges независимы и не видят отчёты друг друга; Adjudicator видит четыре отчёта. Агентам запрещены push/merge/deploy/release. Human gates обязательны для критичных/необратимых действий. Git worktree сам по себе не доказывает OS-изоляцию; Harness No-Go сохраняется до локальных проверок.
