@@ -1,15 +1,13 @@
-# Наблюдаемость и эксплуатационная диагностика
+# Наблюдаемость и диагностика
 
-**Применение:** Implementer при изменении логов, метрик, трассировок, dashboards или alert rules.
+**Применение:** Implementer при изменении logs, metrics, traces, dashboards или alerts.
 
-## Процедура
-1. Подтверди используемые библиотеки, формат логов, collector/exporter, storage, naming conventions и существующие correlation/trace IDs.
-2. Определи диагностический вопрос: какую неисправность/регрессию новый сигнал должен обнаружить и какое действие позволит выполнить? Если ответа нет — сигнал не добавляй.
-3. Logs: структурированные поля, стабильные event names, корректный severity; исключи пароли, токены, персональные и иные чувствительные данные.
-4. Metrics: имя и единицы измерения, тип counter/gauge/histogram, bounded labels. Не помещай user_id, request_id, произвольные URL и другие высококардинальные значения в labels.
-5. Traces: корректные parent/child spans, propagation через границы, ограниченные и безопасные attributes; не записывай секреты и payload целиком.
-6. Alerts: выражение, порог, окно, severity, owner/action/runbook; проверь устойчивость к кратковременному шуму и отсутствие дублирования.
-7. Учитывай sampling, retention, scrape interval, cardinality, storage/egress cost и поведение при недоступности telemetry backend.
+1. Подтверди библиотеки, формат, collector/exporter, storage, conventions и существующие correlation IDs.
+2. Сформулируй диагностический вопрос: какую неисправность сигнал обнаружит и какое действие позволит выполнить? Без ответа сигнал не добавляй.
+3. Logs: структурированные поля/event names; не записывай токены, пароли, персональные и чувствительные данные.
+4. Metrics: имя, единицы, counter/gauge/histogram, bounded labels. Не помещай user/request ID и произвольные URL в labels (high cardinality).
+5. Traces: корректная propagation и parent/child spans; attributes ограничены и не содержат секретов/payload.
+6. Alerts: выражение, порог, окно, severity, owner/action/runbook; исключи шум и дублирование.
+7. Учти sampling, retention, scrape interval, cardinality, стоимость и отказ telemetry backend.
 
-## Приёмка
-Для каждого сигнала укажи AC, диагностический сценарий, источник и способ проверки. Не утверждай, что метрика/alert работает в production без runtime evidence. Не добавляй dashboard ради визуального объёма.
+Для каждого сигнала укажи AC, диагностический сценарий, источник и способ проверки. Не утверждай runtime/production работу без evidence.
