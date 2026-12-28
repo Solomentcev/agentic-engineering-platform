@@ -1,6 +1,10 @@
 # Skill: инженерия требований
 
-Применяется Specification Agent. Выход — объект по `contracts/task-spec.schema.json`.
+Применяется Specification Agent. Выход — объект по JSON Schema, встроенной в узел specification. В целевом репозитории файл схемы может отсутствовать.
+
+## Проверка входной постановки
+
+До подготовки task spec проверь task_intake по следующему входному контракту: обязательны task_id (TASK-...), title, description, repository.url (URI), repository.revision (ровно 40 hex), scope.in_scope (непустой массив), scope.out_of_scope, acceptance_contract_id, acceptance_criteria (непустой массив), risk_level и human_approval_required. Каждый AC имеет ID AC-число, description и verification из automated/manual/judge. Для automated обязателен verification_details с CHECK-ID. risk_level — low/medium/high/critical; high/critical всегда требуют human_approval_required=true. Неизвестные/лишние поля, неверные типы, неполные данные или несогласованность с caller-owned contract — блокировка.
 
 ## Порядок выполнения
 
