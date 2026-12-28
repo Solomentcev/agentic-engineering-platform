@@ -157,6 +157,7 @@ const request = {
   constraints: task.constraints || [],
   risk_level: task.risk_level || "low",
   acceptance_criteria: contract.acceptance_criteria,
+  acceptance_check_mapping: contract.checks.map((check) => ({ check_id: check.id, criterion_ids: check.criterion_ids })),
   acceptance_contract_id: contract.contract_id,
   acceptance_contract_sha256: contractHash,
   project_context: contextText
