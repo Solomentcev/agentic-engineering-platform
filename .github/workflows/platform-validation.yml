@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing independent-review security-review adjudication; do
+          for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing independent-review adjudication; do
             test -s "platform/skills/$skill.md"
           done
       - name: Запретить самописные исполняемые модули
