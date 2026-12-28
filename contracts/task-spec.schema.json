@@ -16,7 +16,8 @@
     "acceptance_criteria",
     "risk_level",
     "human_approval_required",
-    "quality_gates"
+    "quality_gates",
+    "blocking_questions"
   ],
   "properties": {
     "schema_version": {
@@ -202,6 +203,13 @@
             "type": "boolean"
           }
         }
+      }
+    },
+    "blocking_questions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     }
   },
