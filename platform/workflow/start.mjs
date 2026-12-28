@@ -138,7 +138,7 @@ const contextText = input.project_context_file
   : "Project Context не передан; исследуй только необходимые части репозитория.";
 const request = {
   task,
-  repository: { url: remote, base_ref: head, revision: head },
+  repository: { url: normalizeRemote(remote), base_ref: head, revision: head },
   scope: task.scope || {},
   constraints: task.constraints || [],
   risk_level: task.risk_level || "low",
@@ -175,7 +175,7 @@ function judgePrompt(role, roleValue, focus) {
 }
 const nodes = [
   { id: "specification", kind: "agent", ...readOnly, timeoutMs: 1200000,
-    prompt: "Сформируй спецификацию по входу. Верни schema_version=1.0; repository.url и repository.base_ref должны совпадать с входом; acceptance_criteria копируй без изменения, включая verification и verification_details. Не добавляй требований. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
+    prompt: "Сформируй спецификацию по входу. title и task_id передай без изменений; objective передай из task.description. Верни schema_version=1.0; repository.url и repository.base_ref должны совпадать с входом; acceptance_criteria копируй без изменения, включая verification и verification_details. Не добавляй требований. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
     jsonSchema: taskSchema },
   { id: "planning", kind: "agent", ...readOnly, inputs: ["specification"], timeoutMs: 1200000,
     prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Верни schema_version=1.0 и repository_revision ровно из входа. Создай одну задачу PLAN-001 с role=implementer, execution_order должен ссылаться на неё, acceptance_criteria — только существующие AC. Не изменяй файлы и не запускай команды. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
