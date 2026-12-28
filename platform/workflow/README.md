@@ -1,112 +1,53 @@
 # Запуск инженерного workflow
 
-## Что запускается
+## Принцип
 
-`start.mjs` формирует `WorkflowSpec` Claw Orchestrator 8.15.1 и отправляет его в локальный `/workflow/new`. Оркестрация, состояние, узлы, маршрутизация, журналирование и восстановление остаются в Claw; отдельный оркестратор не создаётся.
+Workflow описан декларативно в `workflow.json` и исполняется самим Claw Orchestrator 8.15.1. В проекте нет собственного launcher, API-клиента, маршрутизатора, менеджера повторов или хранилища состояния.
 
-Последовательность: Specification Agent → Repository Analyst & Planner → Implementer → Test Engineer → предварительный Verifier (onFailure=continue; refuted evidence тоже передаётся) → четыре независимых Judge (Specification, Architecture & Code, Testing, Security) → Adjudicator → финальный Verifier → Router → Human Gate.
+## Состав процесса
 
-Записывающие роли используют движок с подтверждённым OS sandbox `workspace-write` (по умолчанию Codex). Read-only роли используют OpenCode в read-only режиме. Идентификаторы моделей не фиксируются: используются настройки установленных движков.
+1. `task_intake` — human gate получает задачу и её ограничения.
+2. `specification` — Specification Agent.
+3. `planning` — Repository Analyst & Planner.
+4. `implementation` — Implementer.
+5. `test_engineering` — Test Engineer.
+6. `verification_pre` — предварительный запуск caller-owned acceptance contract.
+7. Четыре независимых read-only Judge: Specification, Architecture & Code, Testing, Security.
+8. `adjudication` — Adjudicator сопоставляет четыре заключения и evidence.
+9. `verification` — финальный запуск того же acceptance contract.
+10. `decision_router` — принимает только декларативное решение по результатам узлов; revise возвращает задачу на исправление в пределах лимита.
+11. `approval_gate` или `exception_gate` — обязательное решение человека.
 
-## Входной файл
+## Запуск через Claw MCP
 
-`task-input.json` должен соответствовать `contracts/task-input.schema.json`:
+Запуск декларативного WorkflowSpec выполняется штатным инструментом `workflow_start` Claw MCP. CLI Claw 8.15.1 предоставляет управление запусками (`clawo workflow list/show/resume/cancel/approve`), но не отдельную команду чтения произвольного JSON workflow-файла. Поэтому JSON передаётся в параметр `spec` инструмента `workflow_start`; никакой локальный JS launcher для этого не нужен.
 
-```json
-{
-  "task": {
-    "task_id": "TASK-001",
-    "title": "Краткое название",
-    "description": "Что требуется изменить и зачем",
-    "scope": { "in_scope": ["область"], "out_of_scope": ["запрет"] },
-    "constraints": ["ограничение"],
-    "risk_level": "low"
-  },
-  "repository": {
-    "path": "/absolute/path/to/repository",
-    "url": "https://github.com/owner/repository",
-    "revision": "40-character-git-commit-sha"
-  },
-  "acceptance_contract_file": "/absolute/path/to/acceptance-contract.json",
-  "project_context_file": "/absolute/path/to/PROJECT_CONTEXT.md",
-  "execution": { "image": "localhost/engineering-runner:latest", "max_budget_usd": 2 },
-  "engines": { "read_only": "opencode", "write": "codex" }
-}
-```
+При старте передай:
+- `spec` — содержимое `platform/workflow/workflow.json`;
+- `cwd` — абсолютный путь к корню целевого Git checkout;
+- `isolation: "worktree"` — отдельная ветка и рабочая копия Claw;
+- `maxBudgetUsd` — утверждённый лимит расходов;
+- `contract` — caller-owned acceptance contract, созданный до запуска и соответствующий `contracts/acceptance-contract.schema.json`.
 
-`project_context_file` необязателен. `acceptance_contract_file` и локальный `execution.image` обязательны.
+В acceptance contract должны быть заданы проверяемые критерии и проверки. Нельзя поручать агенту самостоятельно создавать или менять контракт, по которому оценивается его работа. В контракте Claw использует `id` и `checks`; каждый check задаётся в нативном формате Claw (например, `{ "type": "command", "cmd": "podman", "args": [...] }` или обёртка `{ "id": "...", "spec": {...}, "required": true }`).
 
-## Контракт приёмки
+Начальный `task_intake` — human gate: передай описание задачи в комментарии к `workflow_approve`. Ответ gate попадёт в контекст последующих агентов. Для одобрения результата используй `workflow_approve` только на `approval_gate`; отказ или исключение не разрешают интеграцию.
 
-Формат описан в `contracts/acceptance-contract.schema.json`. Входной файл task-input.json отдельно описан в `contracts/task-input.schema.json`. Поддерживаются только `command`, `metric`, `file` и `diff_policy`.
+## Проверки и изоляция
 
-- `criterion_ids` связывают каждый check с AC; launcher проверяет покрытие и передаёт mapping Judge/Adjudicator.
-- `command` и `metric` запускаются через rootless Podman.
-- `file` и `diff_policy` — read-only проверки Claw.
-- `http` и `screenshot` отклоняются: для них нужна отдельная сетевая политика.
-- `passEnv` запрещён; проверки не получают секреты хоста.
-- `tamperChecks` выключен, поскольку canary Claw исполняется вне контейнера.
-- `fixOnFailureRounds` равен нулю: автоматический fixer не должен обходить sandbox.
+Claw verifier штатно поддерживает command, metric, file, diff_policy, HTTP и screenshot checks. Но команды command/metric выполняются вне sandbox агента. Для недоверенного кода проверка должна вызываться через отдельный rootless Podman/VM sandbox с отключённой сетью, ограниченными ресурсами, read-only root filesystem и единственным writable mount для workspace. Нельзя считать простое выполнение `mvn test` или `npm test` непосредственно в контракте безопасным для недоверенного кода.
 
-Пример команды:
+До подтверждения этих границ действует No-Go из `WORKFLOW_MVP_SPEC.md`. Не передавай секреты через `passEnv`, prompt, файлы или логи.
 
-```json
-{
-  "contract_id": "CONTRACT-001",
-  "task_id": "TASK-001",
-  "repository": {
-    "url": "https://github.com/owner/repository",
-    "revision": "40-character-git-commit-sha"
-  },
-  "acceptance_criteria": [
-    {
-      "id": "AC-001",
-      "description": "Сборка и тесты проходят",
-      "verification": "automated",
-      "verification_details": "Проверка CHECK-001"
-    }
-  ],
-  "checks": [
-    {
-      "id": "CHECK-001",
-      "criterion_ids": ["AC-001"],
-      "required": true,
-      "spec": {
-        "type": "command",
-        "cmd": "mvn",
-        "args": ["-B", "test"],
-        "cwd": ".",
-        "timeoutMs": 900000,
-        "expectExit": 0
-      }
-    }
-  ]
-}
-```
-
-## Требования к среде
-
-- Claw Orchestrator 8.15.1 на loopback `127.0.0.1:18796`.
-- Rootless Podman и заранее загруженный локальный образ с нужным toolchain; автоматический pull запрещён.
-- Сеть контейнера отключена; root filesystem read-only; writable mount только для рабочей копии репозитория.
-- Входной repository.path должен указывать на корень Git-репозитория; рабочая копия должна быть чистой, HEAD и origin должны совпадать с входом и контрактом. Claw worktree не получает host dependency links (node_modules/.venv): нужные зависимости должны быть внутри локального runner image.
-- Codex CLI (или другой поддерживаемый OS-sandbox движок) для записывающих ролей.
-- OpenCode и выбранная в нём модель для read-only ролей.
-
-## Запуск
+## Управление запуском
 
 ```bash
-node platform/workflow/start.mjs /path/to/task-input.json
 clawo workflow list
 clawo workflow show <run-id>
+clawo workflow resume <run-id>
 clawo workflow approve <run-id>
 clawo workflow approve <run-id> reject
+clawo workflow cancel <run-id>
 ```
 
-## Ограничения
-
-Git worktree Claw изолирует рабочую копию, но сам по себе не является OS sandbox. Записывающие агенты обязаны использовать поддерживаемый `workspace-write` sandbox. Команды проверок запускаются только через `platform/harness/run-check.mjs` в rootless Podman без сети и host secrets.
-
-Контракт приёмки выполняется дважды намеренно: предварительный Verifier перед Judge даёт арбитру фактические свидетельства; финальный Verifier повторяет тот же неизменяемый контракт после Judge/арбитража, поскольку Claw считает любой последующий agent-узел изменяющим рабочую область. Только финальный verified-вердикт может пройти Router.
-
-Одобрение в этом workflow — контрольная точка перед доставкой, а не автоматический push/merge/deploy. Claw сохраняет результат на локальной ветке `clawo/<run-id>`; перед интеграцией требуется отдельная человеческая проверка.
+Claw сохраняет run state, события и evidence bundle. Worktree workflow фиксируется в локальной ветке `clawo/<runId>`; push, merge и deploy не выполняются автоматически.
