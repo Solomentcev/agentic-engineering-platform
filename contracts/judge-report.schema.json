@@ -7,6 +7,7 @@
   "required": [
     "schema_version",
     "task_id",
+    "report_id",
     "judge_role",
     "evaluated_revision",
     "verdict",
@@ -155,6 +156,10 @@
     "completed_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "report_id": {
+      "type": "string",
+      "pattern": "^judge-[A-Za-z0-9._:-]+$"
     }
   }
 }
