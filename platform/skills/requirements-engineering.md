@@ -4,11 +4,13 @@
 
 ## Проверка входной постановки
 
-До подготовки task spec проверь task_intake по следующему входному контракту: обязательны task_id (TASK-...), title, description, repository.url (URI), repository.revision (ровно 40 hex), scope.in_scope (непустой массив), scope.out_of_scope, acceptance_contract_id, acceptance_criteria (непустой массив), risk_level и human_approval_required. Каждый AC имеет ID AC-число, description и verification из automated/manual/judge. Для automated обязателен verification_details с CHECK-ID. risk_level — low/medium/high/critical; high/critical всегда требуют human_approval_required=true. Неизвестные/лишние поля, неверные типы, неполные данные или несогласованность с caller-owned contract — блокировка.
+Вход от task_intake — объект с двумя полями: task_input и acceptance_contract. Claw хранит spec.contract для verifier, но не передаёт его содержимое агентам. Поэтому оператор обязан включить в task_intake точную копию того же acceptance_contract, который передан в spec.contract. Сверь копию с task_input; отсутствие копии или любое расхождение — блокировка. Не пытайся угадать runtime contract.
+
+До подготовки task spec проверь task_input по следующему входному контракту: обязательны task_id (TASK-...), title, description, repository.url (URI), repository.revision (ровно 40 hex), scope.in_scope (непустой массив), scope.out_of_scope, acceptance_contract_id, acceptance_criteria (непустой массив), risk_level и human_approval_required. Каждый AC имеет ID AC-число, description и verification из automated/manual/judge. Для automated обязателен verification_details с CHECK-ID. risk_level — low/medium/high/critical; high/critical всегда требуют human_approval_required=true. Неизвестные/лишние поля, неверные типы, неполные данные или несогласованность с caller-owned contract — блокировка.
 
 ## Порядок выполнения
 
-1. Сверь входную постановку с caller-owned acceptance contract: `task_id`, `acceptance_contract_id`, URL и полный базовый commit SHA должны совпадать.
+1. Сверь task_input с переданной копией caller-owned acceptance_contract: `task_id`, `acceptance_contract_id`, URL и полный базовый commit SHA должны совпадать.
 2. Сверь AC посимвольно: ID и текст не переписывать. Для каждого automated AC проверь, что `verification_details` содержит реально существующий CHECK-ID из contract. Несовпадение — блокировка, не исправляй источник самостоятельно.
 3. Раздели описание на атомарные требования: одно требование — одно наблюдаемое поведение. Не превращай пожелания в обязательные требования.
 4. Для каждого требования укажи покрывающий AC. Если покрытия нет, зафиксируй вопрос постановщику; не создавай новый AC.
