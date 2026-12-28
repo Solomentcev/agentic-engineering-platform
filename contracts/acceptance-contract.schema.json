@@ -438,7 +438,7 @@
       "const": "minimal"
     },
     "tamperChecks": {
-      "const": false
+      "const": true
     },
     "fixOnFailureRounds": {
       "const": 0
