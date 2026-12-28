@@ -67,56 +67,30 @@
                planning
                   |
                   v
-            implementation
-                  |
-                  v
-           test_engineering
-                  |
-                  v
-         verification_pre
-                  |
-       pre_verification_router
-            /          \
-   verifier completed   verifier failed
-        |                    |
-        v                    v
-judge_specification     exception_gate
-        |
-        v
-    judge_code
-        |
-        v
-   judge_testing
-        |
-        v
-   judge_security
-        |
-        v
-    adjudication
-        |
-        v
-    verification
-        |
-        v
-   decision_router
-   /      |         \
-accept  revise      other
-+verified +budget    result
-  |       |           |
-  v       v           v
-approval implementer exception_gate
-          |
-       test_engineering
-          |
-     verification_pre
-          |
-      four Judges
-          |
-      adjudication
-          |
-      verification
-          |
-   decision_router (повтор; максимум 2 исправления)
+            implementation <-------------------------------+
+                  |                                        |
+                  v                                        |
+           test_engineering                                |
+                  |                                        |
+                  v                                        |
+         verification_pre (onFailure: continue)            |
+                  |                                        |
+                  v                                        |
+          четыре независимых Judge                          |
+                  |                                        |
+                  v                                        |
+              adjudication                                 |
+                  |                                        |
+                  v                                        |
+             verification                                  |
+                  |                                        |
+                  v                                        |
+             decision_router                               |
+             /      |          \                           |
+     accept+verified revise+security pass             other |
+         |        + budget < 2 cycles                    |  |
+         v                 |                             v  |
+   approval_gate           +-----------------------------+ exception_gate
 ~~~
 
 Четыре Judge — отдельные узлы Claw типа `agent`, каждый со своей ролью, входами, Skill, полномочиями и JSON-отчётом. В первой конфигурации они выполняются последовательно, чтобы не перегружать ограниченный контекст и локальные ресурсы. Fan-out не используется.
@@ -174,7 +148,7 @@ approval implementer exception_gate
 
 Оба verifier запускают один и тот же caller-owned contract, переданный в Claw при старте. Контракт и его SHA-256 фиксируются до запуска агентов.
 
-Предварительный узел verification_pre расположен после реализации и Test Engineer. Сразу после него pre_verification_router проверяет, что verifier завершился и сохранил результат. Если сам verifier не смог выполниться, запуск уходит в exception_gate. Если verifier завершился с refuted или verified, Judge получают evidence; при исправимых провалах Adjudicator может вернуть задачу на ограниченный цикл исправлений. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
+Предварительный узел verification_pre расположен после реализации и Test Engineer. Узел использует onFailure=continue: даже при refuted verifier сохраняет evidence и передаёт управление четырём Judge, чтобы они могли оценить причины и подготовить исправление. Если verifier не создал evidence, Adjudicator обязан выставить human_approval_required=true; автоматический revise в таком случае запрещён. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
 
 Command и metric checks запускаются через platform/harness/run-check.mjs внутри rootless Podman: network=none, read-only rootfs, без host secrets и без доступа к container socket; writable mount только для текущего worktree. File и diff_policy выполняются как read-only проверки Claw. HTTP и screenshot checks в текущем launcher запрещены. tamperChecks/canary отключён, поскольку Claw запускает canary вне контейнера; автоматический fixer отключён.
 
