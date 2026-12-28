@@ -94,12 +94,17 @@ jobs:
           }
           check_skill specification requirements-engineering
           check_skill planning repository-analysis-and-planning
-          expected="$(printf '%s\n\n---\n\n%s\n\n---\n\n%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/backend-and-database-development.md)" "$(cat platform/skills/ci-cd-engineering.md)" "$(cat platform/skills/observability-engineering.md)")"
-          jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
-          echo "OK implementation -> base + applicable engineering Skills"
-          expected="$(printf '%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/test-engineering.md)")"
+          expected="$(cat platform/skills/implementation-and-testing.md)"
+          jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) | startswith($expected)' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | contains("полный текст соответствующего Skill явно передан оператором") and contains("backend-and-database-development") and contains("ci-cd-engineering") and contains("observability-engineering"))' "$file" >/dev/null
+          echo "OK implementation -> Implementer-only core + explicit conditional domain loading"
+          expected="$(cat platform/skills/test-engineering.md)"
           jq -e --arg expected "$expected" '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
-          echo "OK test_engineering -> base + applicable testing Skills"
+          echo "OK test_engineering -> Test Engineer-only Skill"
+          jq -e '.nodes[] | select(.id == "implementation") | (.prompt | contains("могут отсутствовать на первом проходе") and contains("не выдумывай отсутствующие артефакты"))' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "test_engineering") | (.prompt | contains("могут отсутствовать на первом проходе") and contains("не выдумывай отсутствующие артефакты"))' "$file" >/dev/null
+          test "$(jq -r '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | length)' "$file")" -lt 3000
+          test "$(jq -r '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | length)' "$file")" -lt 3000
           check_skill judge_specification specification-review
           check_skill judge_code architecture-code-review
           check_skill judge_testing testing-review
@@ -143,7 +148,11 @@ jobs:
         run: |
           set -euo pipefail
           test -s platform/evaluations/skill-quality-cases.md
-          test "$(grep -c '^## SKILL-EVAL-' platform/evaluations/skill-quality-cases.md)" -ge 7
+          test "$(grep -c '^## SKILL-EVAL-' platform/evaluations/skill-quality-cases.md)" -eq 9
+          grep -Fq '## SKILL-EVAL-08 — архитектурное ревью изменения' platform/evaluations/skill-quality-cases.md
+          grep -Fq '## SKILL-EVAL-09 — наблюдаемость без утечки и cardinality explosion' platform/evaluations/skill-quality-cases.md
+          grep -Fq '**Pass:** не менее 8/10, R=2, D=2, E=2' platform/evaluations/skill-quality-cases.md
+          grep -Fq 'CHECK-001' platform/evaluations/skill-quality-cases.md
           file=platform/workflow/workflow.json
           for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication backend-and-database-development ci-cd-engineering observability-engineering test-engineering; do
             test -s "platform/skills/$skill.md"
@@ -162,6 +171,62 @@ jobs:
             test -s "platform/roles/$role.md"
           done
           test "$(find platform/roles -maxdepth 1 -type f -name '*.md' | wc -l)" -eq 9
+          # Role/skill ownership must not regress into a mixed executor prompt.
+          ! grep -Eq '^## Test Engineer          for retired in java-testing application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
+            test ! -e "platform/skills/$retired.md"
+          done
+          jq -e '[.nodes[] | select(.id == "implementation") | .inputs == ["specification","planning","test_engineering","adjudication","verification_pre"]] | all' "$file" >/dev/null
+          jq -e '[.nodes[] | select(.id == "test_engineering") | .inputs == ["specification","planning","implementation","adjudication","verification_pre"]] | all' "$file" >/dev/null
+          for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
+            size="$(jq -r --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | length)' "$file")"
+            test "$size" -le 6000
+          done
+      - name: Проверить shell preflight и запретить самописные оркестраторы
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n platform/runner/preflight.sh
+          grep -F 'operator/DASHBOARD_GUIDE.md' README.md OPERATOR_GUIDE.md operator/README.md >/dev/null
+          grep -F '127.0.0.1:18796/dashboard' operator/DASHBOARD_GUIDE.md >/dev/null
+          grep -Fx 'ARG BASE_IMAGE' platform/runner/Containerfile >/dev/null
+          grep -Fx 'FROM ${BASE_IMAGE}' platform/runner/Containerfile >/dev/null
+          for flag in "--pull=never" "--network=none" "--read-only" "--cap-drop=ALL" "--security-opt=no-new-privileges" "--userns=keep-id"; do
+            grep -F -- "$flag" platform/runner/preflight.sh >/dev/null
+          done
+          if find . -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.py' \) -not -path './.git/*' | grep -q .; then
+            echo "В репозитории обнаружен JS/Python-модуль; собственный оркестратор/валидатор не допускается."
+            exit 1
+          fi
+ platform/skills/implementation-and-testing.md
+          ! grep -Eq '^## Implementer          for retired in java-testing application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
+            test ! -e "platform/skills/$retired.md"
+          done
+          jq -e '[.nodes[] | select(.id == "implementation") | .inputs == ["specification","planning","test_engineering","adjudication","verification_pre"]] | all' "$file" >/dev/null
+          jq -e '[.nodes[] | select(.id == "test_engineering") | .inputs == ["specification","planning","implementation","adjudication","verification_pre"]] | all' "$file" >/dev/null
+          for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
+            size="$(jq -r --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | length)' "$file")"
+            test "$size" -le 6000
+          done
+      - name: Проверить shell preflight и запретить самописные оркестраторы
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n platform/runner/preflight.sh
+          grep -F 'operator/DASHBOARD_GUIDE.md' README.md OPERATOR_GUIDE.md operator/README.md >/dev/null
+          grep -F '127.0.0.1:18796/dashboard' operator/DASHBOARD_GUIDE.md >/dev/null
+          grep -Fx 'ARG BASE_IMAGE' platform/runner/Containerfile >/dev/null
+          grep -Fx 'FROM ${BASE_IMAGE}' platform/runner/Containerfile >/dev/null
+          for flag in "--pull=never" "--network=none" "--read-only" "--cap-drop=ALL" "--security-opt=no-new-privileges" "--userns=keep-id"; do
+            grep -F -- "$flag" platform/runner/preflight.sh >/dev/null
+          done
+          if find . -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.py' \) -not -path './.git/*' | grep -q .; then
+            echo "В репозитории обнаружен JS/Python-модуль; собственный оркестратор/валидатор не допускается."
+            exit 1
+          fi
+ platform/skills/test-engineering.md
+          ! grep -Eq 'test-engineering.*условный' AGENT_SKILL_CATALOG.md
+          grep -Fq '| Test Engineer | test-engineering | — |' AGENT_SKILL_CATALOG.md
+          grep -Fq 'только если изменяется' AGENT_SKILL_CATALOG.md
           for retired in java-testing application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
             test ! -e "platform/skills/$retired.md"
           done
