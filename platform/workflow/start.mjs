@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const RUNNER = path.join(ROOT, "platform", "harness", "run-check.mjs");
+const SCHEMAS = path.join(ROOT, "contracts");
+function die(message) { console.error("[platform] " + message); process.exit(1); }
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch (error) { die("не удалось прочитать " + file + ": " + error.message); }
+}
+function git(cwd, args) {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+function normalizeRemote(value) {
+  return String(value || "").trim().replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/");
+}
+function safeRelative(value, label) {
+  const normalized = path.normalize(value || ".");
+  if (path.isAbsolute(normalized) || normalized === ".." || normalized.startsWith(".." + path.sep)) {
+    die(label + ": путь должен находиться внутри репозитория");
+  }
+  return normalized;
+}
+function schema(name) { return readJson(path.join(SCHEMAS, name)); }
+function checkPodman(image) {
+  const env = Object.fromEntries(["PATH", "HOME", "USER", "LANG", "TMPDIR", "XDG_RUNTIME_DIR"]
+    .filter((key) => process.env[key]).map((key) => [key, process.env[key]]));
+  let info;
+  try {
+    info = JSON.parse(execFileSync("podman", ["info", "--format", "json"], {
+      encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: 15000
+    }));
+  } catch (error) { die("rootless Podman не готов: " + error.message); }
+  if (info?.host?.security?.rootless !== true) die("требуется rootless Podman");
+  const found = spawnSync("podman", ["image", "exists", image], { env, stdio: "ignore" });
+  if (found.error || found.status !== 0) die("локальный образ " + image + " не найден; pull запрещён");
+}
+function clawContract(contract, image) {
+  if (!Array.isArray(contract.checks) || contract.checks.length === 0) die("в acceptance contract отсутствует checks[]");
+  const checks = contract.checks.map((entry, index) => {
+    if (!entry || typeof entry.id !== "string" || !entry.spec) die("checks[" + index + "] должен содержать id и spec");
+    const spec = { ...entry.spec };
+    if (spec.type === "command" || spec.type === "metric") {
+      if (typeof spec.cmd !== "string" || !spec.cmd.trim()) die("checks[" + index + "]: cmd обязателен");
+      if (spec.canary === true) die("canary запрещён: Claw запускает его вне контейнера");
+      const checkCwd = safeRelative(spec.cwd || ".", "checks[" + index + "].cwd");
+      const command = [spec.cmd, ...(Array.isArray(spec.args) ? spec.args : [])];
+      spec.cmd = process.execPath;
+      spec.args = [RUNNER, "--image", image, "--cwd", checkCwd, "--", ...command];
+      spec.cwd = ".";
+      delete spec.canary;
+    } else if (spec.type !== "file" && spec.type !== "diff_policy") {
+      die("checks[" + index + "]: тип " + String(spec.type) + " запрещён; HTTP/screenshot требуют отдельной сетевой политики");
+    }
+    return { id: entry.id, required: entry.required !== false, spec };
+  });
+  return {
+    id: contract.contract_id,
+    checks,
+    protectTests: contract.protectTests !== false,
+    protectPaths: Array.isArray(contract.protectPaths) ? contract.protectPaths : [],
+    checkEnv: "minimal",
+    tamperChecks: false,
+    fixOnFailureRounds: 0
+  };
+}
+
+const inputFile = process.argv[2];
+if (!inputFile) die("использование: node platform/workflow/start.mjs <task-input.json>");
+const input = readJson(path.resolve(inputFile));
+const task = input.task;
+const repository = input.repository;
+const execution = input.execution;
+if (!task?.task_id || !task?.title || !task?.description) die("task: нужны task_id, title, description");
+if (!repository?.path || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
+  die("repository: нужны path, url и точный 40-символьный revision");
+}
+if (!execution?.image) die("execution.image обязателен");
+const repoPath = path.resolve(repository.path);
+if (!fs.statSync(repoPath).isDirectory()) die("repository.path не является каталогом");
+let head, remote;
+try {
+  head = git(repoPath, ["rev-parse", "HEAD"]);
+  remote = git(repoPath, ["remote", "get-url", "origin"]);
+} catch (error) { die("репозиторий не готов: " + error.message); }
+if (head.toLowerCase() !== repository.revision.toLowerCase()) die("HEAD не совпадает с заданной revision");
+if (normalizeRemote(remote) !== normalizeRemote(repository.url)) die("origin не совпадает с repository.url");
+
+if (!input.acceptance_contract_file) die("acceptance_contract_file обязателен");
+const contractPath = path.resolve(input.acceptance_contract_file);
+if (!fs.existsSync(contractPath)) die("файл acceptance contract не найден");
+const contract = readJson(contractPath);
+if (contract.task_id !== task.task_id) die("task_id контракта не совпадает с task.task_id");
+if (contract.repository?.revision?.toLowerCase() !== head.toLowerCase()) die("revision контракта не совпадает с HEAD");
+if (normalizeRemote(contract.repository?.url) !== normalizeRemote(remote)) die("repository.url контракта не совпадает с origin");
+if (!contract.contract_id) die("contract_id обязателен");
+if (contract.tamperChecks === true) die("tamperChecks=true запрещён: canary запускается вне контейнера");
+if (contract.passEnv?.length) die("passEnv запрещён: проверки не должны получать секреты хоста");
+checkPodman(execution.image);
+
+const contractHash = crypto.createHash("sha256").update(fs.readFileSync(contractPath)).digest("hex");
+const contextText = input.project_context_file
+  ? fs.readFileSync(path.resolve(input.project_context_file), "utf8").slice(0, 40000)
+  : "Project Context не передан; исследуй только необходимые части репозитория.";
+const request = {
+  task,
+  repository: { url: remote, revision: head },
+  scope: task.scope || {},
+  constraints: task.constraints || [],
+  risk_level: task.risk_level || "low",
+  acceptance_contract_id: contract.contract_id,
+  acceptance_contract_sha256: contractHash,
+  project_context: contextText
+};
+const requestText = JSON.stringify(request, null, 2);
+const readEngine = input.engines?.read_only || "opencode";
+const writeEngine = input.engines?.write || "codex";
+if (!["opencode", "codex", "claude", "grok", "cursor"].includes(readEngine)) die("engines.read_only не поддерживает read-only режим");
+if (!["codex", "claude", "grok", "cursor"].includes(writeEngine)) {
+  die("engines.write должен поддерживать OS sandbox workspace-write");
+}
+const taskSchema = schema("task-spec.schema.json");
+const planSchema = schema("implementation-plan.schema.json");
+const judgeSchema = schema("judge-report.schema.json");
+const adjudicationSchema = schema("adjudication.schema.json");
+const readOnly = { engine: readEngine, permissionMode: "default", sandboxMode: "read-only" };
+const writable = { engine: writeEngine, permissionMode: "default", sandboxMode: "workspace-write" };
+function judgePrompt(role, roleValue, focus) {
+  const reportId = "judge-" + roleValue + "-" + task.task_id.replace(/[^a-zA-Z0-9._:-]/g, "-");
+  return [
+    "Ты независимый " + role + " Judge. Не исправляй файлы и не запускай команды.",
+    focus,
+    "Оцени фактический diff и исходный код. Не доверяй самоотчётам Implementer/Test Engineer.",
+    "Для каждого применимого AC сформируй criteria_assessments. Для findings указывай точные file:line в evidence_refs; не выдумывай ev-ID.",
+    "Верни только JSON по JSON Schema. judge_role=" + roleValue + "; task_id=" + task.task_id + "; report_id=" + reportId + ".",
+    requestText
+  ].join("\n\n");
+}
+const nodes = [
+  { id: "specification", kind: "agent", ...readOnly, timeoutMs: 1200000,
+    prompt: "Сформируй спецификацию по входу. Не добавляй требования от себя, сохрани исходные AC и ограничения. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + requestText,
+    jsonSchema: taskSchema },
+  { id: "planning", kind: "agent", ...readOnly, inputs: ["specification"], timeoutMs: 1200000,
+    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Не изменяй файлы и не запускай команды. Один ограниченный implementer task; не выдумывай пути. Ссылайся только на AC спецификации. Верни JSON по схеме.\n\n" + requestText,
+    jsonSchema: planSchema },
+  { id: "implementation", kind: "agent", ...writable, inputs: ["specification", "planning"], timeoutMs: 2400000,
+    prompt: "Реализуй только утверждённую задачу по спецификации и плану. Не меняй acceptance contract, политики платформы и защищённые тесты. Не запускай сборку/тесты на хосте. Не делай push, merge или deploy. Перечисли изменённые файлы и ограничения.\n\n" + requestText },
+  { id: "test_engineering", kind: "agent", ...writable, inputs: ["specification", "planning", "implementation"], timeoutMs: 1800000,
+    prompt: "Добавь/уточни тесты для AC, не ослабляя существующие проверки и не изменяя acceptance contract. Тесты должны быть детерминированными. Не запускай их на хосте. Укажи связь тестов с AC и пробелы покрытия.\n\n" + requestText },
+  { id: "judge_specification", kind: "agent", ...readOnly, inputs: ["specification", "planning", "implementation", "test_engineering"], timeoutMs: 1200000, onFailure: "continue",
+    prompt: judgePrompt("Specification", "specification", "Проверь трассируемость исходных требований и каждого AC к diff. Отмечай пропуски, ослабление критериев и неподтверждённые утверждения."),
+    jsonSchema: judgeSchema },
+  { id: "judge_code", kind: "agent", ...readOnly, inputs: ["specification", "planning", "implementation"], timeoutMs: 1200000, onFailure: "continue",
+    prompt: judgePrompt("Architecture & Code", "architecture_code", "Проверь архитектурную согласованность, корректность, сопровождаемость, сложность, обработку ошибок и соглашения репозитория."),
+    jsonSchema: judgeSchema },
+  { id: "judge_testing", kind: "agent", ...readOnly, inputs: ["specification", "test_engineering", "implementation"], timeoutMs: 1200000, onFailure: "continue",
+    prompt: judgePrompt("Testing", "testing", "Проверь полноту и качество тестов, связь с AC, негативные/граничные сценарии, достоверность конфигурации и пробелы покрытия."),
+    jsonSchema: judgeSchema },
+  { id: "judge_security", kind: "agent", ...readOnly, inputs: ["specification", "implementation", "test_engineering"], timeoutMs: 1200000, onFailure: "continue",
+    prompt: judgePrompt("Security", "security", "Проверь уязвимости, обработку данных, секреты, зависимости, обход ограничений, опасные команды и границы доверия."),
+    jsonSchema: judgeSchema },
+  { id: "adjudication", kind: "agent", ...readOnly, inputs: ["judge_specification", "judge_code", "judge_testing", "judge_security"],
+    timeoutMs: 1200000, onFailure: "continue", jsonSchema: adjudicationSchema,
+    prompt: "Ты Adjudicator. Сопоставь четыре независимых Judge-отчёта. Все четыре обязательны. Если отсутствует хотя бы один валидный отчёт, есть блокирующее разногласие, недостаточно свидетельств или high/critical finding — decision не может быть accept. Не используй голосование большинством. Acceptance contract ещё не запускался: не заявляй, что проверки прошли; итоговый router отдельно требует verified от verifier. Верни report_id всех четырёх Judge. evidence_refs — реальные ссылки judge-report:<id> или путь:строки, не выдуманные ev-ID.\n\n" + requestText },
+  { id: "verification", kind: "verifier", contract: "run", onFailure: "continue", timeoutMs: 3600000 },
+  { id: "decision_router", kind: "router",
+    routes: [{ when: { type: "and", all: [
+      { type: "verified", node: "verification" },
+      { type: "structured_eq", node: "adjudication", field: "decision", value: "accept" }
+    ]}, to: "approval_gate" }],
+    default: "exception_gate" },
+  { id: "approval_gate", kind: "human_gate",
+    prompt: "Acceptance contract прошёл, четыре Judge и Adjudicator не выявили блокирующих проблем. Изучи diff и свидетельства. Одобрение подтверждает готовность к следующему этапу, но этот workflow не выполняет push, merge или deploy. Для отказа используй reject." },
+  { id: "exception_gate", kind: "human_gate",
+    prompt: "Результат не прошёл полный маршрут: verifier не подтвердил контракт, отсутствует Judge, есть блокирующие замечания или Adjudicator не принял результат. Просмотри ошибки и свидетельства. Одобрение означает только ознакомление с исключением, не разрешение на доставку. Для отказа используй reject." }
+];
+const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: "worktree", maxNodeVisits: 20, forum: true, nodes };
+const clawContract = clawContract(contract, execution.image);
+const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
+const token = process.env.OPENCLAW_SERVER_TOKEN || (() => {
+  try { return fs.readFileSync(path.join(os.homedir(), ".openclaw", "server-token"), "utf8").trim(); }
+  catch { return ""; }
+})();
+if (!token && process.env.OPENCLAW_SERVER_TOKEN !== "disabled") die("не найден токен Claw: ~/.openclaw/server-token или OPENCLAW_SERVER_TOKEN");
+let response;
+try {
+  response = await fetch(apiBase + "/workflow/new", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(token && token !== "disabled" ? { authorization: "Bearer " + token } : {}) },
+    body: JSON.stringify({ spec, cwd: repoPath, contract: clawContract }),
+    signal: AbortSignal.timeout(30000)
+  });
+} catch (error) { die("не удалось обратиться к Claw API " + apiBase + ": " + error.message); }
+const result = await response.json().catch(() => ({}));
+if (!response.ok || result.ok !== true) die("Claw отклонил запуск (HTTP " + response.status + "): " + JSON.stringify(result));
+console.log(JSON.stringify({
+  run_id: result.runId, state: result.state, workflow: spec.name, repository: repoPath,
+  revision: head, acceptance_contract_id: contract.contract_id,
+  acceptance_contract_sha256: contractHash,
+  verification: "rootless Podman; network=none; read-only rootfs; only target worktree mounted"
+}, null, 2));
