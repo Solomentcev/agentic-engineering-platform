@@ -4,7 +4,7 @@
     "mode": "worktree",
     "link": []
   },
-  "maxNodeVisits": 40,
+  "maxNodeVisits": 4,
   "nodes": [
     {
       "id": "task_intake",
@@ -1457,7 +1457,7 @@
               {
                 "type": "visits_lt",
                 "node": "implementation",
-                "n": 2
+                "n": 3
               },
               {
                 "type": "node_succeeded",
