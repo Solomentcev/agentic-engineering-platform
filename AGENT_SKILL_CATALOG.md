@@ -66,7 +66,7 @@ Judge-роли запускаются отдельными заданиями. �
 | `repository-analysis-and-planning` | Спецификация + репозиторий на base SHA | Изучить build/CI/структуру; найти код и тесты; проверить существующие решения; построить DAG и указать реальные пути | JSON по implementation-plan.schema.json |
 | `implementation-and-testing` | Спецификация + PLAN-задачи + worktree | Implementer меняет только назначенные production paths; Test Engineer сопоставляет AC с assertions и добавляет недостающие сценарии | Ограниченный diff и матрица AC → тест |
 | `independent-review` | Diff, AC, тесты, verifier evidence | Установить ревизию; оценить каждый AC; проверить evidence; оформить finding с точным местом и severity | Отдельный JSON Judge report на каждую роль |
-| `security-review` | Diff и связанные конфигурации/scan evidence | Проследить недоверенные данные до SQL/process/HTTP/filesystem/auth/logging; проверить permissions и изменения gates | Security findings с условиями эксплуатации и evidence |
+| — (включено в `independent-review`) | Для Security Judge: diff, входы, связанные конфигурации и scan evidence | Проследить недоверенные данные до SQL/process/HTTP/filesystem/auth/logging; проверить permissions, secrets, зависимости и обход gates | Security findings с условиями эксплуатации, severity и evidence |
 | `adjudication` | Четыре Judge reports + verifier evidence | Сверить IDs/revision; построить AC/CHECK/Judge matrix; применить fail-closed правила | JSON adjudication с формальным решением и ссылками |
 
 **Итого: 9 ролей и 5 Skills.** Skills — это текстовые инструкции, а не отдельные агенты и не разрешения.
