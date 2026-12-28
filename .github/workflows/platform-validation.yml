@@ -68,7 +68,8 @@ jobs:
           jq -e '.forum == false and .isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "task_intake") | (.prompt | contains("acceptance_contract") and contains("spec.contract") and contains("workflow-intake.template.json"))' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "specification") | (.prompt | contains("acceptance_contract") and contains("CHECK-ID"))' "$file" >/dev/null
-          jq -e '.maxNodeVisits == 4 and .maxBudgetUsd == 2' "$file" >/dev/null
+          jq -e '.maxNodeVisits == 4 and (has("maxBudgetUsd") | not)' "$file" >/dev/null
+          jq -e '.maxBudgetUsd == 2' platform/workflow/run-options.json >/dev/null
           for id in specification planning implementation test_engineering judge_specification judge_code judge_testing judge_security adjudication; do
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
