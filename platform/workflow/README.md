@@ -6,7 +6,7 @@ Workflow описан декларативно в workflow.json и исполн�
 
 ## Состав процесса
 
-1. task_intake — human gate получает постановку.
+1. task_intake — human gate подтверждает старт; JSON-постановка и копия acceptance contract передаются следующему агенту отдельным сообщением workflow_steer.
 2. specification — Specification Agent формирует task spec.
 3. planning — Repository Analyst & Planner исследует репозиторий и строит план.
 4. implementation — Implementer меняет production-код.
