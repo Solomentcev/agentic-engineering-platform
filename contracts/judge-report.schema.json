@@ -7,6 +7,7 @@
   "required": [
     "schema_version",
     "task_id",
+    "report_id",
     "judge_role",
     "evaluated_revision",
     "verdict",
@@ -74,7 +75,8 @@
           "evidence_refs": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^ev-[A-Za-z0-9._:-]+$"
             }
           }
         }
@@ -134,7 +136,8 @@
           "evidence_refs": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^ev-[A-Za-z0-9._:-]+$"
             },
             "minItems": 1
           },
@@ -153,6 +156,10 @@
     "completed_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "report_id": {
+      "type": "string",
+      "pattern": "^judge-[A-Za-z0-9._:-]+$"
     }
   }
 }

@@ -11,7 +11,8 @@
     "decision",
     "judge_reports",
     "rationale",
-    "blocking_findings"
+    "blocking_findings",
+    "evidence_refs"
   ],
   "properties": {
     "schema_version": {
@@ -37,7 +38,8 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^judge-[A-Za-z0-9._:-]+$"
       }
     },
     "rationale": {
@@ -73,6 +75,14 @@
     },
     "human_approval_reason": {
       "type": "string"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^ev-[A-Za-z0-9._:-]+$"
+      }
     }
   },
   "allOf": [
@@ -88,9 +98,17 @@
         ]
       },
       "then": {
+        "required": [
+          "human_approval_required",
+          "human_approval_reason"
+        ],
         "properties": {
           "human_approval_required": {
             "const": true
+          },
+          "human_approval_reason": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
