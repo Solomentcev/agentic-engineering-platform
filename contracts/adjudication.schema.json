@@ -12,7 +12,8 @@
     "judge_reports",
     "rationale",
     "blocking_findings",
-    "evidence_refs"
+    "evidence_refs",
+    "judge_roles"
   ],
   "properties": {
     "schema_version": {
@@ -36,11 +37,13 @@
     },
     "judge_reports": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 4,
       "items": {
         "type": "string",
         "pattern": "^judge-[A-Za-z0-9._:-]+$"
-      }
+      },
+      "maxItems": 4,
+      "uniqueItems": true
     },
     "rationale": {
       "type": "string",
@@ -81,7 +84,21 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^ev-[A-Za-z0-9._:-]+$"
+        "minLength": 1
+      }
+    },
+    "judge_roles": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "specification",
+          "architecture_code",
+          "testing",
+          "security"
+        ]
       }
     }
   },
