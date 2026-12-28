@@ -46,7 +46,8 @@
       },
       "criterion_ids": [
         "AC-001"
-      ]
+      ],
+      "category": "test"
     }
   ],
   "protectTests": true,
