@@ -35,7 +35,7 @@ for (const row of rows) {
     if (!stateResponse.ok) continue;
     const statePayload = await stateResponse.json();
     const nodes = statePayload.nodes || {};
-    const gate = nodes.approval_gate || nodes.exception_gate;
+    const gate = [nodes.approval_gate, nodes.exception_gate].find((node) => node?.startedAt && node?.endedAt);
     if (gate?.startedAt && gate?.endedAt) {
       const ms = Date.parse(gate.endedAt) - Date.parse(gate.startedAt);
       if (Number.isFinite(ms) && ms >= 0) reviewLatencies.push(ms);
