@@ -9,7 +9,11 @@
     "task_id",
     "repository",
     "acceptance_criteria",
-    "checks"
+    "checks",
+    "protectTests",
+    "checkEnv",
+    "tamperChecks",
+    "fixOnFailureRounds"
   ],
   "properties": {
     "id": {
