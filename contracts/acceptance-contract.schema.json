@@ -68,7 +68,8 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "spec"
+          "spec",
+          "criterion_ids"
         ],
         "properties": {
           "id": {
@@ -244,6 +245,15 @@
                 }
               }
             ]
+          },
+          "criterion_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^AC-[0-9]{3,}$"
+            }
           }
         }
       }
