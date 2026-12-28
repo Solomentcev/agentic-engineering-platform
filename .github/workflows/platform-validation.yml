@@ -65,7 +65,7 @@ jobs:
           done
           test "$(jq '[.nodes[] | select(.kind == "verifier")] | length' "$file")" = "2"
           test "$(jq '[.nodes[] | select(.id | startswith("judge_"))] | length' "$file")" = "4"
-          jq -e '.forum == false and .isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
+          jq -e '.forum.push == "mentions" and .isolation.mode == "worktree" and .isolation.link == []' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "task_intake") | (.prompt | contains("acceptance_contract") and contains("spec.contract") and contains("workflow-intake.template.json"))' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "specification") | (.prompt | contains("acceptance_contract") and contains("CHECK-ID"))' "$file" >/dev/null
           jq -e '.maxNodeVisits == 4 and (has("maxBudgetUsd") | not)' "$file" >/dev/null
