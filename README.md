@@ -20,6 +20,7 @@
 | `platform/skills/` | 15 универсальных и доменных Skills, связанных с девятью ролями |
 | `platform/runner/` | Локальный preflight rootless Podman для среды verifier; не заменяет No-Go аудит |
 | `contracts/` | JSON Schema входов, контрактов, Judge, арбитража и результатов выпуска |
+| `templates/` | Согласованные шаблоны task input и caller-owned acceptance contract |
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
 | `.github/workflows/` | Проверка JSON и схем |
