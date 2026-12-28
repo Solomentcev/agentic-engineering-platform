@@ -24,6 +24,7 @@
 | `benchmarks/` | SWE-bench Lite: зафиксированный issue/base commit; gold patch и test patch не раскрываются агентам |
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
+| `OPERATOR_GUIDE.md` | Запуск, контроль, восстановление и доставка для оператора |
 | `.github/workflows/` | Проверка JSON и схем |
 
 ## Использование
