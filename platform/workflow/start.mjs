@@ -180,7 +180,7 @@ function judgePrompt(role, roleValue, focus) {
     ...(roleValue === "security" ? [skill("security-review")] : []),
     focus,
     "Оцени фактический diff и исходный код. Не доверяй самоотчётам Implementer/Test Engineer.",
-    "Для каждого применимого AC сформируй criteria_assessments. Для findings указывай точные file:line в evidence_refs; не выдумывай ev-ID.",
+    "Для каждого AC спецификации создай ровно одну criteria_assessments запись; не пропускай критерии. Если оценка невозможна, используй insufficient_evidence. Для каждого finding укажи точные file:line в evidence_refs; не выдумывай ev-ID.",
     "Верни только JSON по JSON Schema: schema_version=1.0; judge_role=" + roleValue + "; task_id=" + task.task_id + "; evaluated_revision=" + head + "; report_id=" + reportId + ". Для finding используй допустимые severity/category схемы; findings=[] если дефектов нет.",
     requestText
   ].join("\n\n");
@@ -190,7 +190,7 @@ const nodes = [
     prompt: "Сформируй спецификацию по входу. title и task_id передай без изменений; objective передай из task.description. Верни schema_version=1.0; repository.url и repository.base_ref должны совпадать с входом; acceptance_criteria копируй без изменения, включая verification и verification_details. Не добавляй требований. Если данных недостаточно — явно укажи блокировку. Только чтение. Верни JSON по схеме.\n\n" + skill("requirements-engineering") + "\n\n" + requestText,
     jsonSchema: taskSchema },
   { id: "planning", kind: "agent", ...readOnly, inputs: ["specification"], timeoutMs: 1200000,
-    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Верни schema_version=1.0 и repository_revision ровно из входа. Создай одну задачу PLAN-001 с role=implementer, execution_order должен ссылаться на неё, acceptance_criteria — только существующие AC. Не изменяй файлы и не запускай команды. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
+    prompt: "Исследуй репозиторий на точной ревизии и составь минимальный план. Верни schema_version=1.0 и repository_revision ровно из входа. Создай одну задачу PLAN-001 с role=implementer; заполни все обязательные поля схемы, execution_order должен ссылаться на неё, acceptance_criteria — только существующие AC, depends_on — пустой массив если зависимостей нет. Не изменяй файлы и не запускай команды. Верни JSON по схеме.\n\n" + skill("repository-analysis-and-planning") + "\n\n" + requestText,
     jsonSchema: planSchema },
   { id: "implementation", kind: "agent", ...writable, inputs: ["specification", "planning"], timeoutMs: 2400000,
     prompt: "Реализуй только утверждённую задачу по спецификации и плану. Не меняй acceptance contract, политики платформы и защищённые тесты. Не запускай сборку/тесты на хосте. Не делай push, merge или deploy. Перечисли изменённые файлы и ограничения.\n\n" + skill("implementation-and-testing") + "\n\n" + requestText },
