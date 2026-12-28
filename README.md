@@ -25,6 +25,7 @@
 | platform/skills/ | Шесть объединённых Skills, подключаемых к ролям |
 | platform/harness/ | Изолированный runner проверок в rootless Podman |
 | platform/evaluation/ | Сбор метрик Claw и регистрация post-release результатов |
+| platform/delivery/ | Экспорт одобренной ветки и свидетельств в локальный release bundle |
 | .github/workflows/ | Статические CI-проверки платформы |
 
 ## Требования к среде
@@ -54,7 +55,7 @@ clawo workflow approve <run-id>
 clawo workflow approve <run-id> reject
 ```
 
-После одобрения Claw сохраняет локальную ветку запуска. Автоматические push, merge, deploy и release не выполняются.
+После одобрения Claw сохраняет локальную ветку запуска. Её можно упаковать вместе с run-state и evidence через platform/delivery/export-release.mjs. Автоматические push, merge, deploy и release не выполняются.
 
 ## Метрики
 
