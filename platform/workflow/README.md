@@ -40,6 +40,7 @@
 
 Формат описан в `contracts/acceptance-contract.schema.json`. Входной файл task-input.json отдельно описан в `contracts/task-input.schema.json`. Поддерживаются только `command`, `metric`, `file` и `diff_policy`.
 
+- `criterion_ids` связывают каждый check с AC; launcher проверяет покрытие и передаёт mapping Judge/Adjudicator.
 - `command` и `metric` запускаются через rootless Podman.
 - `file` и `diff_policy` — read-only проверки Claw.
 - `http` и `screenshot` отклоняются: для них нужна отдельная сетевая политика.
