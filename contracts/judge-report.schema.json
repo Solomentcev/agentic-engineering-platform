@@ -74,7 +74,8 @@
           "evidence_refs": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^ev-[A-Za-z0-9._:-]+$"
             }
           }
         }
@@ -134,7 +135,8 @@
           "evidence_refs": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^ev-[A-Za-z0-9._:-]+$"
             },
             "minItems": 1
           },
