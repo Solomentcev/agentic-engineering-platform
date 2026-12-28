@@ -3,14 +3,14 @@
 Применяется Testing Judge. Только чтение. Выход — отдельный Judge Report.
 
 ## Порядок проверки
-1. Установи точную проверяемую ревизию и получи фактические результаты verification_pre. Это baseline до реализации; финальный verifier запускается после Adjudicator и в этом узле ещё недоступен.
+1. Установи точную проверяемую ревизию и получи фактические результаты verification_pre. Это проверка текущего кандидата после реализации и до Judge; финальный verifier повторяет контракт после Adjudicator и в этом узле ещё недоступен.
 2. Для каждого AC найди конкретный тест и meaningful assertions; имя теста и наличие файла не доказывают покрытие.
-3. Сверь category=test в quality_gates с baseline evidence: каждый required test gate должен иметь результат для evaluated_revision. Ожидаемые FAIL_TO_PASS могут быть красными до реализации; PASS_TO_PASS и pre-existing failures оценивай отдельно.
+3. Сверь category=test в quality_gates с baseline evidence: каждый required test gate должен иметь результат для evaluated_revision. Failed required test gate указывает на дефект кандидата и может обосновать revise; отсутствие evidence или ошибка среды требуют human_review. PASS_TO_PASS оценивай отдельно.
 4. Проверь, что тест упадёт при нарушении поведения, а не только подтверждает отсутствие исключения или ненулевой ответ.
 5. Оцени применимые positive, negative, boundary и regression сценарии, включая дефект-воспроизводящий тест.
 6. Проверь fixtures, mocks, изоляцию данных, cleanup, порядок выполнения и источники flaky-поведения.
 7. Найди ослабление assertions, удаление/skip тестов, подавление ошибок и обход test gates.
-8. Разделяй качество тестового кода и факт запуска: запуск подтверждается только evidence verifier. Не трактуй baseline failure как финальный отказ; финальное выполнение всех required checks блокируется/разрешается отдельным узлом verification и decision_router.
+8. Разделяй качество тестового кода и факт запуска: запуск подтверждается только evidence verifier. Не считай pre-verification окончательным решением: failed checks запрещают accept и могут требовать revise; финальное повторное выполнение всех required checks после Judge выполняется отдельным узлом verification и проверяется decision_router.
 
 Не изменяй тесты, контракт или CI. Не объявляй suite успешным без verifier evidence.
 
