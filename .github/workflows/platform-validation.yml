@@ -44,7 +44,7 @@ jobs:
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/task-input.schema.json -d templates/task-input.template.json --spec=draft2020 -c ajv-formats
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/acceptance-contract.schema.json -d templates/acceptance-contract.template.json --spec=draft2020 -c ajv-formats
           # Validate the actual CHECK fixture embedded in SKILL-EVAL-01, not just its prose.
-          awk '/^## SKILL-EVAL-01/{case=1} case && /^```json$/{capture=1; next} capture && /^```$/{exit} capture{print}' platform/evaluations/skill-quality-cases.md > /tmp/skill-eval-01-check.json
+          awk '/^## SKILL-EVAL-01/{in_case=1} in_case && /^```json$/{capture=1; next} capture && /^```$/{exit} capture{print}' platform/evaluations/skill-quality-cases.md > /tmp/skill-eval-01-check.json
           jq -e '.id == "CHECK-001" and .criterion_ids == ["AC-001"] and .spec.type == "file" and .spec.path == "evidence/latency.json"' /tmp/skill-eval-01-check.json >/dev/null
           jq --slurpfile check /tmp/skill-eval-01-check.json '.acceptance_criteria[0].description = "p95 latency должна быть приемлемой" | .acceptance_criteria[0].verification_details = "CHECK-001" | .checks = $check' templates/acceptance-contract.template.json > /tmp/skill-eval-01-contract.json
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/acceptance-contract.schema.json -d /tmp/skill-eval-01-contract.json --spec=draft2020 -c ajv-formats
