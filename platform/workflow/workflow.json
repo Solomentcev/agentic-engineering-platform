@@ -51,11 +51,13 @@
           },
           "title": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 120
           },
           "objective": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 400
           },
           "repository": {
             "type": "object",
@@ -92,29 +94,37 @@
               "in_scope": {
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 200
                 },
-                "minItems": 1
+                "minItems": 1,
+                "maxItems": 12
               },
               "out_of_scope": {
                 "type": "array",
                 "items": {
-                  "type": "string"
-                }
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "maxItems": 12
               }
             }
           },
           "constraints": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 10
           },
           "assumptions": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 6
           },
           "acceptance_criteria": {
             "type": "array",
@@ -134,7 +144,8 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 400
                 },
                 "verification": {
                   "enum": [
@@ -144,7 +155,8 @@
                   ]
                 },
                 "verification_details": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 160
                 }
               },
               "allOf": [
@@ -172,7 +184,8 @@
                   }
                 }
               ]
-            }
+            },
+            "maxItems": 12
           },
           "risk_level": {
             "enum": [
@@ -225,14 +238,17 @@
                   "type": "boolean"
                 }
               }
-            }
+            },
+            "maxItems": 16
           },
           "blocking_questions": {
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 1
-            }
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 6
           },
           "specification_blocked": {
             "type": "boolean"
@@ -383,7 +399,8 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 400
                 },
                 "role": {
                   "enum": [
@@ -397,13 +414,15 @@
                   "items": {
                     "type": "string"
                   },
-                  "uniqueItems": true
+                  "uniqueItems": true,
+                  "maxItems": 8
                 },
                 "affected_paths": {
                   "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "maxItems": 10
                 },
                 "acceptance_criteria": {
                   "type": "array",
@@ -411,7 +430,8 @@
                     "type": "string",
                     "pattern": "^AC-[0-9]{3,}$"
                   },
-                  "minItems": 1
+                  "minItems": 1,
+                  "maxItems": 8
                 },
                 "risk_level": {
                   "enum": [
@@ -422,13 +442,16 @@
                   ]
                 }
               }
-            }
+            },
+            "maxItems": 10
           },
           "risks": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 8
           },
           "execution_order": {
             "type": "array",
@@ -437,7 +460,8 @@
             "items": {
               "type": "string",
               "pattern": "^PLAN-[0-9]{3,}$"
-            }
+            },
+            "maxItems": 10
           }
         }
       },
@@ -457,7 +481,7 @@
         "verification_pre"
       ],
       "timeoutMs": 2400000,
-      "prompt": "Ты Implementer. Ответственность: минимально изменить production-код по назначенным PLAN-задачам и только в affected_paths. Проверь инструкции, base revision и diff; используй существующие паттерны, сохрани совместимость, свяжи изменения с PLAN/AC. На повторном проходе исправляй только finding IDs Adjudicator. Входы test_engineering, adjudication и verification_pre могут отсутствовать на первом проходе; используй их только если Claw фактически передал результат текущего run/предыдущей итерации. Не реконструируй и не выдумывай отсутствующие артефакты. Не меняй contract, защищённые тесты и gates; не делай delivery.",
+      "prompt": "Ты Implementer. Ответственность: минимально изменить production-код по назначенным PLAN-задачам и только в affected_paths. Проверь инструкции, base revision и diff; используй существующие паттерны, сохрани совместимость, свяжи изменения с PLAN/AC. На повторном проходе исправляй только finding IDs Adjudicator. Входы test_engineering, adjudication и verification_pre могут отсутствовать на первом проходе; используй их только если Claw фактически передал результат текущего run/предыдущей итерации. Не реконструируй и не выдумывай отсутствующие артефакты. Не меняй contract, защищённые тесты и gates; не делай delivery. Передача: не более 2500 символов — изменённые файлы, PLAN/AC, существенное поведение, ограничения и непроверенное; не копируй diff или логи целиком.",
       "appendSystemPrompt": "# Реализация production-кода\n\n**Роль:** Implementer. **Полномочие:** изменять production-код только в назначенных PLAN-задачах и affected_paths.\n\n## Подготовка\n1. Сверь task_id, base SHA, scope, ограничения, локальные инструкции и текущий diff. При несовпадении остановись.\n2. Открой affected_paths и только необходимые соседние вызовы/типы/тесты. Найди аналогичную реализацию в проекте.\n3. Зафиксируй AC, исходное поведение и минимальную точку изменения. Не трогай unrelated files, контракты, CI/security gates и защищённые тесты вне явного scope.\n4. Подтверди стек и версии по manifests/lockfiles/CI. Не добавляй библиотеку или слой, если задачу решает существующий механизм. Не запускай недоверенный код вне разрешённого harness.\n\n## Изменение\n1. Проследи вход → validation/auth → domain logic → state/transaction → external effect → response.\n2. Проверь относящиеся к AC null/empty, invalid input, error path, повторный вызов, транзакции и concurrency. Не перечисляй нерелевантные проверки.\n3. Сохрани API, serialization, error format и data compatibility, если breaking change не задан AC.\n4. Внеси минимальный diff; каждый изменённый файл свяжи с PLAN-ID и AC-ID.\n5. Если задача затрагивает БД/API, CI/CD или observability, используй только соответствующую доменную методику, переданную в контексте оператором. Не считай, что эти Skills загружены автоматически; не выдумывай их содержание.\n6. Проверь diff на выход за scope, случайные изменения, секреты, лишние зависимости и обход gates.\n\n## Передача и repair\nПередай PLAN-ID → файлы → изменение → AC-ID → ограничения и непроверенное. Repair loop меняет только finding IDs Adjudicator. Не исправляй тесты и не ослабляй gates ради зелёного результата. Запуск и статус фиксирует verifier; не заявляй о тестах без evidence.\n\n## Приёмка\nКаждое изменение имеет обоснование в AC/PLAN; diff минимален и не содержит unrelated changes; неизвестное и непроверенное явно перечислено. Не делай commit/push/merge/deploy.\n\n---\n\n# Условные доменные методики\n\nПодключай backend-and-database-development, ci-cd-engineering или observability-engineering только если scope действительно затрагивает эту область и полный текст соответствующего Skill явно передан оператором в контекст этого запуска. Не предполагай автоматическую загрузку файлов. Если методика обязательна для безопасной реализации, но не передана, запроси её до изменения соответствующего участка. Не копируй все доменные методики в каждый prompt."
     },
     {
@@ -474,7 +498,7 @@
         "verification_pre"
       ],
       "timeoutMs": 1800000,
-      "prompt": "Ты Test Engineer. Ответственность: обеспечить проверяемое покрытие AC автотестами и harness. Изучи существующие assertions, построй AC→сценарий→assertion→CHECK-ID, добавь только недостающие применимые сценарии. Не ослабляй тесты, не меняй production-код ради прохождения и не заявляй о запуске без verifier evidence. Входы implementation, adjudication и verification_pre могут отсутствовать на первом проходе; используй их только если Claw фактически передал результат текущего run/предыдущей итерации. Не реконструируй и не выдумывай отсутствующие артефакты.",
+      "prompt": "Ты Test Engineer. Ответственность: обеспечить проверяемое покрытие AC автотестами и harness. Изучи существующие assertions, построй AC→сценарий→assertion→CHECK-ID, добавь только недостающие применимые сценарии. Не ослабляй тесты, не меняй production-код ради прохождения и не заявляй о запуске без verifier evidence. Входы implementation, adjudication и verification_pre могут отсутствовать на первом проходе; используй их только если Claw фактически передал результат текущего run/предыдущей итерации. Не реконструируй и не выдумывай отсутствующие артефакты. Передача: не более 2500 символов — AC→тест/assertion→CHECK-ID, добавленные тесты, непокрытое и ограничения; не копируй тестовый код или логи целиком.",
       "appendSystemPrompt": "# Разработка тестов и тестовой инфраструктуры\n\n**Применение:** Test Engineer для проектирования тестов, автоматизации, harness и диагностики. Используй только подтверждённый стек проекта.\n\n## 1. Выбор уровня\n- Unit: чистая логика и ветвления без реальных инфраструктурных контрактов.\n- Component/slice: один модуль и его реальные framework boundaries.\n- Integration: SQL dialect, transaction, serialization, broker, filesystem или внешний протокол.\n- E2E: только критичный пользовательский поток, который нельзя надёжно доказать ниже.\nВыбирай самый дешёвый уровень, который способен поймать требуемый дефект. Не поднимай Spring context/container «на всякий случай».\n\n## 2. Проектирование сценария\nДля каждого AC запиши Arrange (состояние/данные) → Act (операция) → Assert (наблюдаемый результат). Добавь только релевантные positive, negative, boundary, state-transition и regression cases. Для найденного дефекта сначала воспроизведи исходный сбой, затем проверь исправление.\nAssertion должен упасть, если требуемое поведение удалить. Проверяй результат и существенный побочный эффект, а не только вызов mock. Не привязывайся к приватной реализации.\n\n## 3. Автоматизация\n1. Подтверди test framework, runner, layout, naming, fixtures/builders, test clients и команды из manifest/CI.\n2. Используй существующие helpers; новый helper создавай при повторяющемся setup, а не для одного теста.\n3. Данные должны быть изолированы и детерминированы; cleanup выполняется даже при падении. Параллельный запуск не должен создавать shared-state race.\n4. Не используй sleep и реальные внешние сервисы без необходимости. Для async используй штатное ожидание/condition; для времени — injected clock/fixed clock.\n5. Persistence проверяй на совместимой с production СУБД, если поведение зависит от dialect/locking/constraints. H2 не доказывает PostgreSQL/MySQL semantics.\n6. Тестируй миграции, rollback, constraints и транзакционные границы там, где они входят в AC.\n\n## 4. Диагностика\nПри падении найди первый причинный exception, а не последний wrapper. Классифицируй: product defect / test defect / environment failure / flaky. Зафиксируй вход, ревизию и версии среды. Повторный pass не стирает исходный fail; flaky требует объяснения и исправления, а не retry до зелёного.\nНе меняй production-код ради зелёного теста. Не удаляй/ослабляй assertions. Свяжи тест с AC-ID/CHECK-ID; запуск и итоговый статус фиксирует verifier.\n\n## Приёмка\nКаждый automated AC связан с тестом и CHECK-ID; тест доказывает наблюдаемое поведение, а verifier фиксирует результат запуска."
     },
     {
@@ -571,17 +595,21 @@
                 },
                 "rationale": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 350
                 },
                 "evidence_refs": {
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
-                  }
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "maxItems": 4
                 }
               }
-            }
+            },
+            "maxItems": 12
           },
           "findings": {
             "type": "array",
@@ -621,10 +649,12 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 450
                 },
                 "file": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240
                 },
                 "line_start": {
                   "type": "integer",
@@ -638,21 +668,27 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160
                   },
-                  "minItems": 1
+                  "minItems": 1,
+                  "maxItems": 4
                 },
                 "recommendation": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 300
                 }
               }
-            }
+            },
+            "maxItems": 8
           },
           "limitations": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 5
           },
           "completed_at": {
             "type": "string",
@@ -753,17 +789,21 @@
                 },
                 "rationale": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 350
                 },
                 "evidence_refs": {
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
-                  }
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "maxItems": 4
                 }
               }
-            }
+            },
+            "maxItems": 12
           },
           "findings": {
             "type": "array",
@@ -803,10 +843,12 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 450
                 },
                 "file": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240
                 },
                 "line_start": {
                   "type": "integer",
@@ -820,21 +862,27 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160
                   },
-                  "minItems": 1
+                  "minItems": 1,
+                  "maxItems": 4
                 },
                 "recommendation": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 300
                 }
               }
-            }
+            },
+            "maxItems": 8
           },
           "limitations": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 5
           },
           "completed_at": {
             "type": "string",
@@ -935,17 +983,21 @@
                 },
                 "rationale": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 350
                 },
                 "evidence_refs": {
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
-                  }
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "maxItems": 4
                 }
               }
-            }
+            },
+            "maxItems": 12
           },
           "findings": {
             "type": "array",
@@ -985,10 +1037,12 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 450
                 },
                 "file": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240
                 },
                 "line_start": {
                   "type": "integer",
@@ -1002,21 +1056,27 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160
                   },
-                  "minItems": 1
+                  "minItems": 1,
+                  "maxItems": 4
                 },
                 "recommendation": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 300
                 }
               }
-            }
+            },
+            "maxItems": 8
           },
           "limitations": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 5
           },
           "completed_at": {
             "type": "string",
@@ -1117,17 +1177,21 @@
                 },
                 "rationale": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 350
                 },
                 "evidence_refs": {
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
-                  }
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "maxItems": 4
                 }
               }
-            }
+            },
+            "maxItems": 12
           },
           "findings": {
             "type": "array",
@@ -1167,10 +1231,12 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 450
                 },
                 "file": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240
                 },
                 "line_start": {
                   "type": "integer",
@@ -1184,21 +1250,27 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160
                   },
-                  "minItems": 1
+                  "minItems": 1,
+                  "maxItems": 4
                 },
                 "recommendation": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 300
                 }
               }
-            }
+            },
+            "maxItems": 8
           },
           "limitations": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 5
           },
           "completed_at": {
             "type": "string",
@@ -1279,45 +1351,57 @@
           },
           "rationale": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 600
           },
           "agreements": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 6
           },
           "disagreements": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 6
           },
           "blocking_findings": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 100
+            },
+            "maxItems": 12
           },
           "required_actions": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 250
+            },
+            "maxItems": 10
           },
           "human_approval_required": {
             "type": "boolean"
           },
           "human_approval_reason": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 400
           },
           "evidence_refs": {
             "type": "array",
             "minItems": 1,
             "items": {
               "type": "string",
-              "minLength": 1
-            }
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 12
           },
           "judge_roles": {
             "type": "array",
