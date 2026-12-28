@@ -18,7 +18,7 @@
       "permissionMode": "plan",
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
-      "prompt": "Ты Specification Agent. Вход task_intake содержит task_input и точную копию acceptance_contract. Проверь структуру, посимвольно сравни acceptance_contract с task_input, ID/URL/SHA/AC/CHECK-ID и категории checks. Скопируй все checks в quality_gates. Определи применимые обязательные gates; если обязательный gate отсутствует, добавь вопрос в blocking_questions, установи specification_blocked=true и human_approval_required=true. Если блокеров нет — specification_blocked=false и пустой blocking_questions. Верни JSON по схеме, встроенной в этот узел; исходные AC не изменяй.",
+      "prompt": "Ты Specification Agent. После подтверждения task_intake оператор передаёт task_input и точную копию acceptance_contract отдельным сообщением workflow_steer. Это сообщение является твоими входными данными; task_intake — только human gate и не формирует JSON-output. Проверь структуру, посимвольно сравни acceptance_contract с task_input, ID/URL/SHA/AC/CHECK-ID и категории checks. Скопируй все checks в quality_gates. Определи применимые обязательные gates; если обязательный gate отсутствует, добавь вопрос в blocking_questions, установи specification_blocked=true и human_approval_required=true. Если блокеров нет — specification_blocked=false и пустой blocking_questions. Верни JSON по схеме, встроенной в этот узел; исходные AC не изменяй.",
       "jsonSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/task-spec.schema.json",
