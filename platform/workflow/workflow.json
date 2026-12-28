@@ -4,13 +4,12 @@
     "mode": "worktree",
     "link": []
   },
-  "forum": true,
   "maxNodeVisits": 30,
   "nodes": [
     {
       "id": "task_intake",
       "kind": "human_gate",
-      "prompt": "Перед запуском инженерной работы передай в comment к approve JSON-постановку, соответствующую contracts/task-input.schema.json: task_id, title, description, repository.url, repository.revision (точный HEAD), scope, constraints, acceptance_contract_id, acceptance_criteria и risk_level. Значения task_id, acceptance_contract_id, repository и acceptance_criteria должны совпадать с caller-owned acceptance contract, переданным при старте workflow. Само подтверждение gate не заменяет acceptance contract."
+      "prompt": "Перед запуском инженерной работы передай в comment к approve JSON-постановку, соответствующую contracts/task-input.schema.json: task_id, title, description, repository.url, repository.revision (точный HEAD), scope, constraints, acceptance_contract_id, acceptance_criteria и risk_level. Значения task_id, acceptance_contract_id, repository и acceptance_criteria должны совпадать с caller-owned acceptance contract, переданным при старте workflow. Само подтверждение gate не заменяет acceptance contract. После передачи задачи последующие агенты получают её как steer; отдельный общий форум не используется, чтобы независимые Judge не видели заключения друг друга."
     },
     {
       "id": "specification",
@@ -19,7 +18,7 @@
       "permissionMode": "plan",
       "sandboxMode": "read-only",
       "timeoutMs": 1200000,
-      "prompt": "Ты Specification Agent. Используй структурированную постановку из task_intake и caller-owned acceptance contract. Сформируй проверяемую спецификацию. Точно скопируй task_id, title, repository.url, repository.revision в repository.base_ref, acceptance_contract_id и acceptance_criteria; objective сформулируй из description. Заполни scope, constraints, risk_level; assumptions перечисли отдельно. Не выдумывай требований. Верни структурированный результат строго по contracts/task-spec.schema.json. Если данных недостаточно, явно зафиксируй блокировку; ничего не изменяй.",
+      "prompt": "Ты Specification Agent. Используй структурированную постановку из task_intake и caller-owned acceptance contract. Сформируй проверяемую спецификацию. Точно скопируй task_id, title, repository.url, repository.revision в repository.base_ref, acceptance_contract_id и acceptance_criteria; objective сформулируй из description. Заполни scope, constraints, risk_level; assumptions перечисли отдельно. Не выдумывай требований. Верни структурированный результат строго по contracts/task-spec.schema.json. Если данных недостаточно, явно зафиксируй блокировку; ничего не изменяй.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/requirements-engineering.md.",
       "jsonSchema": "contracts/task-spec.schema.json"
     },
     {
@@ -32,7 +31,7 @@
         "specification"
       ],
       "timeoutMs": 1200000,
-      "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий. Верни структурированный результат строго по contracts/implementation-plan.schema.json.",
+      "prompt": "Ты Repository Analyst & Planner. Изучи целевой репозиторий и спецификацию. Составь минимальный план с зависимостями, порядком работ, затрагиваемыми компонентами и рисками. Не изменяй файлы. Укажи, какие проверки из acceptance contract подтверждают каждый критерий. Верни структурированный результат строго по contracts/implementation-plan.schema.json.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/repository-analysis-and-planning.md.",
       "jsonSchema": "contracts/implementation-plan.schema.json"
     },
     {
@@ -55,7 +54,7 @@
         "verification"
       ],
       "timeoutMs": 2400000,
-      "prompt": "Ты Implementer. Реализуй задачу в пределах спецификации и плана. Не меняй acceptance contract, защищённые тесты, политики платформы и критерии приёмки. Не выполняй push, merge или deploy. При повторном посещении исправляй конкретные замечания Judge/Adjudicator и не переписывай несвязанный код. Не заявляй о проверках, которых фактически не выполнял."
+      "prompt": "Ты Implementer. Реализуй задачу в пределах спецификации и плана. Не меняй acceptance contract, защищённые тесты, политики платформы и критерии приёмки. Не выполняй push, merge или deploy. При повторном посещении исправляй конкретные замечания Judge/Adjudicator и не переписывай несвязанный код. Не заявляй о проверках, которых фактически не выполнял.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/implementation-and-testing.md."
     },
     {
       "id": "test_engineering",
@@ -70,7 +69,7 @@
         "implementation"
       ],
       "timeoutMs": 1800000,
-      "prompt": "Ты Test Engineer. Проверь тестовое покрытие acceptance criteria, добавь необходимые детерминированные тесты и негативные/граничные сценарии. Не ослабляй существующие проверки, не меняй acceptance contract и конфигурацию защищённых проверок. Не заявляй о запуске тестов без фактических результатов."
+      "prompt": "Ты Test Engineer. Проверь тестовое покрытие acceptance criteria, добавь необходимые детерминированные тесты и негативные/граничные сценарии. Не ослабляй существующие проверки, не меняй acceptance contract и конфигурацию защищённых проверок. Не заявляй о запуске тестов без фактических результатов.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/implementation-and-testing.md."
     },
     {
       "id": "verification_pre",
@@ -95,7 +94,7 @@
       "timeoutMs": 1200000,
       "onFailure": "continue",
       "jsonSchema": "contracts/judge-report.schema.json",
-      "prompt": "Ты независимый Specification Judge. Проверь соответствие исходной задаче, требованиям и каждому acceptance criterion. Ищи пропуски, изменение требований, неподтверждённые утверждения. Верни структурированный Judge Report. При недостатке доказательств укажи insufficient_evidence. Не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=specification, report_id=judge-specification, task_id из постановки и evaluated_revision проверяемого commit SHA."
+      "prompt": "Ты независимый Specification Judge. Проверь соответствие исходной задаче, требованиям и каждому acceptance criterion. Ищи пропуски, изменение требований, неподтверждённые утверждения. Верни структурированный Judge Report. При недостатке доказательств укажи insufficient_evidence. Не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=specification, report_id=judge-specification, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md."
     },
     {
       "id": "judge_code",
@@ -112,7 +111,7 @@
       "timeoutMs": 1200000,
       "onFailure": "continue",
       "jsonSchema": "contracts/judge-report.schema.json",
-      "prompt": "Ты независимый Architecture & Code Judge. Проверь корректность реализации, архитектурную согласованность, сопровождаемость, обработку ошибок, совместимость и соответствие соглашениям репозитория. Оцени каждый acceptance criterion. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=architecture_code, report_id=judge-architecture-code, task_id из постановки и evaluated_revision проверяемого commit SHA."
+      "prompt": "Ты независимый Architecture & Code Judge. Проверь корректность реализации, архитектурную согласованность, сопровождаемость, обработку ошибок, совместимость и соответствие соглашениям репозитория. Оцени каждый acceptance criterion. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=architecture_code, report_id=judge-architecture-code, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md."
     },
     {
       "id": "judge_testing",
@@ -129,7 +128,7 @@
       "timeoutMs": 1200000,
       "onFailure": "continue",
       "jsonSchema": "contracts/judge-report.schema.json",
-      "prompt": "Ты независимый Testing Judge. Проверь качество и полноту тестов, связь тестов с acceptance criteria, негативные и граничные сценарии, достоверность результатов verifier и пробелы покрытия. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=testing, report_id=judge-testing, task_id из постановки и evaluated_revision проверяемого commit SHA."
+      "prompt": "Ты независимый Testing Judge. Проверь качество и полноту тестов, связь тестов с acceptance criteria, негативные и граничные сценарии, достоверность результатов verifier и пробелы покрытия. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=testing, report_id=judge-testing, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md."
     },
     {
       "id": "judge_security",
@@ -146,7 +145,7 @@
       "timeoutMs": 1200000,
       "onFailure": "continue",
       "jsonSchema": "contracts/judge-report.schema.json",
-      "prompt": "Ты независимый Security Judge. Проверь уязвимости, секреты, зависимости, опасные команды, сетевые и файловые границы, обход ограничений и supply-chain риски. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=security, report_id=judge-security, task_id из постановки и evaluated_revision проверяемого commit SHA."
+      "prompt": "Ты независимый Security Judge. Проверь уязвимости, секреты, зависимости, опасные команды, сетевые и файловые границы, обход ограничений и supply-chain риски. Верни структурированный Judge Report; не исправляй файлы. В отчёте укажи schema_version=1.0, judge_role=security, report_id=judge-security, task_id из постановки и evaluated_revision проверяемого commit SHA.\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/independent-review.md, platform/skills/security-review.md."
     },
     {
       "id": "adjudication",
@@ -164,7 +163,7 @@
       "timeoutMs": 1200000,
       "onFailure": "continue",
       "jsonSchema": "contracts/adjudication.schema.json",
-      "prompt": "Ты Adjudicator. Сопоставь четыре независимых Judge Report и предварительные evidence. Не используй простое голосование большинством. Решение accept возможно только при наличии всех четырёх валидных отчётов, pass по всем критериям, отсутствии блокирующих разногласий и high/critical findings. При недостатке доказательств или разногласиях выбери revise либо human review согласно схеме. Укажи все использованные report IDs и роли. judge_reports должны быть ровно [judge-specification, judge-architecture-code, judge-testing, judge-security], judge_roles — ровно [specification, architecture_code, testing, security]."
+      "prompt": "Ты Adjudicator. Сопоставь четыре независимых Judge Report и предварительные evidence. Не используй простое голосование большинством. Решение accept возможно только при наличии всех четырёх валидных отчётов, pass по всем критериям, отсутствии блокирующих разногласий и high/critical findings. При недостатке доказательств или разногласиях выбери revise либо human review согласно схеме. Укажи все использованные report IDs и роли. judge_reports должны быть ровно [judge-specification, judge-architecture-code, judge-testing, judge-security], judge_roles — ровно [specification, architecture_code, testing, security].\n\nПеред выполнением прочитай и соблюдай Skills: platform/skills/adjudication.md."
     },
     {
       "id": "verification",
