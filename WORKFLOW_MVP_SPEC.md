@@ -145,7 +145,7 @@
 
 ### 4.4. Предварительный и финальный verifier
 
-Оба verifier запускают один и тот же caller-owned contract, переданный в Claw при старте. Контракт и его SHA-256 фиксируются до запуска агентов.
+Оба verifier запускают один и тот же caller-owned contract, переданный в корневом поле spec.contract инструмента workflow_start вместе с spec.cwd. Контракт и его SHA-256 фиксируются до запуска агентов.
 
 Предварительный узел verification_pre расположен после реализации и Test Engineer. Узел использует onFailure=continue: даже при refuted verifier сохраняет evidence и передаёт управление четырём Judge, чтобы они могли оценить причины и подготовить исправление. Если verifier не создал evidence, Adjudicator обязан выставить human_approval_required=true; автоматический revise в таком случае запрещён. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
 
@@ -322,7 +322,7 @@ Claw ledger предоставляет runtime-метрики: длительн�
 ## 11. Последовательность реализации и фактический статус
 
 1. Схемы acceptance contract, Judge report и adjudication приведены к реальному формату workflow; остальные схемы ещё требуют проверки на исполняемом Claw.
-2. Задача и caller-owned contract передаются через штатный Claw MCP workflow_start; отдельный программный launcher отсутствует.
+2. Задача передаётся через task_intake, а caller-owned contract и cwd целевого репозитория добавляются в корневые поля spec.contract и spec.cwd штатного Claw MCP workflow_start; отдельный программный launcher отсутствует.
 3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates хранится в platform/workflow/workflow.json; фактический запуск на локальном Claw ещё не подтверждён.
 4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду. Добавлен локальный preflight `platform/runner/preflight.sh`, проверяющий rootless=true и базовый контейнерный профиль; на машине оператора он ещё не запускался и не закрывает остальные пункты No-Go.
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
