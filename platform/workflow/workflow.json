@@ -1482,12 +1482,6 @@
                 "node": "specification",
                 "field": "human_approval_required",
                 "value": false
-              },
-              {
-                "type": "structured_eq",
-                "node": "specification",
-                "field": "blocking_questions",
-                "value": []
               }
             ]
           },
@@ -1589,12 +1583,6 @@
                 "node": "specification",
                 "field": "human_approval_required",
                 "value": false
-              },
-              {
-                "type": "structured_eq",
-                "node": "specification",
-                "field": "blocking_questions",
-                "value": []
               }
             ]
           },
