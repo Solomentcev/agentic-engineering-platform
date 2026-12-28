@@ -111,7 +111,7 @@ jobs:
           jq -e '.nodes[] | select(.id == "implementation" or .id == "test_engineering") | (.prompt | contains("не более 2500 символов"))' "$file" | grep -q true
           jq -e '.properties.acceptance_criteria.maxItems == 12 and .properties.blocking_questions.maxItems == 6' contracts/task-spec.schema.json >/dev/null
           jq -e '.properties.tasks.maxItems == 10 and .properties.execution_order.maxItems == 10' contracts/implementation-plan.schema.json >/dev/null
-          jq -e '.properties.findings.maxItems == 8 and .properties.criteria_assessments.maxItems == 12' contracts/judge-report.schema.json >/dev/null
+          jq -e '.properties.findings.maxItems == 10 and .properties.criteria_assessments.maxItems == 12' contracts/judge-report.schema.json >/dev/null
           jq -e '.properties.required_actions.maxItems == 10 and .properties.rationale.maxLength == 600' contracts/adjudication.schema.json >/dev/null
           test "$(jq -r '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | length)' "$file")" -lt 3000
           test "$(jq -r '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | length)' "$file")" -lt 3000
