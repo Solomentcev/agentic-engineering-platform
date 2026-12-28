@@ -29,7 +29,7 @@
   },
   "acceptance_contract_file": "/absolute/path/to/acceptance-contract.json",
   "project_context_file": "/absolute/path/to/PROJECT_CONTEXT.md",
-  "execution": { "image": "localhost/engineering-runner:latest" },
+  "execution": { "image": "localhost/engineering-runner:latest", "max_budget_usd": 2 },
   "engines": { "read_only": "opencode", "write": "codex" }
 }
 ```
