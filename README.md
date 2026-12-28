@@ -7,7 +7,7 @@
 - Specification Agent — формирует проверяемую спецификацию.
 - Repository Analyst & Planner — исследует репозиторий и строит план.
 - Implementer и Test Engineer — реализуют задачу и тесты.
-- Четыре раздельных Judge-роли: Specification, Architecture & Code, Testing, Security. В первой конфигурации они используют default model OpenCode; разнообразие моделей и независимость ошибок не гарантируются.
+- Четыре раздельных Judge-роли: Specification, Architecture & Code, Testing, Security. Specification, Planning и Judges используют OpenCode; Implementer и Test Engineer — Codex. Конкретная модель определяется конфигурацией соответствующего CLI; разнообразие моделей и независимость ошибок Judges не гарантируются.
 - Adjudicator — сопоставляет отчёты, фиксирует разногласия и принимает решение.
 - Human gates — подтверждение исходной задачи, принятие результата или разбор исключения.
 - Claw verifier — выполняет caller-owned acceptance contract и сохраняет evidence.
