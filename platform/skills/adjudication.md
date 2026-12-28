@@ -12,7 +12,7 @@
 - Идентификаторы задачи, контракта и проверяемой ревизии.
 
 ## Правила решения
-- Если спецификация указывает human_approval_required=true, итоговое решение обязано сохранить human_approval_required=true и непустой human_approval_reason; автоматический approval/delivery недопустим.
+- Если спецификация указывает human_approval_required=true, выбери decision=human_review, сохрани human_approval_required=true и непустой human_approval_reason; accept/revise/reject запрещены, автоматический approval/delivery недопустим.
 - Отсутствующий, невалидный или относящийся к другой ревизии отчёт не считается pass.
 - Не использовать голосование большинством.
 - Любой провал обязательной проверки исключает accept.
