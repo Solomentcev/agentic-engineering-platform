@@ -61,6 +61,10 @@
 задача + точная ревизия + caller-owned contract
                   |
                   v
+              task_intake
+             (human gate)
+                  |
+                  v
             specification
                   |
                   v
@@ -91,6 +95,11 @@
        |            pass + budget      |                    |
        v                 |             v                    |
  approval_gate           +----------> implementation   exception_gate
+       |                                               |
+       +---------------------+-------------------------+
+                             |
+                             v
+                        workflow_end
 ~~~
 
 Четыре Judge — отдельные узлы Claw типа `agent`, каждый со своей ролью, входами, Skill, полномочиями и JSON-отчётом. В первой конфигурации они выполняются последовательно, чтобы не перегружать ограниченный контекст и локальные ресурсы. Fan-out не используется. Все четыре узла используют настроенный default model движка OpenCode; независимость обеспечивается раздельными ролями, промптами и входами, но разнообразие моделей и независимость ошибок не гарантируются. Это ограничение первой конфигурации, а не утверждение о multi-model judging.
@@ -103,6 +112,7 @@
 
 | Идентификатор | Тип Claw | Входы | Обязательный результат / эффект | Политика доступа и ошибок |
 |---|---|---|---|---|
+| `task_intake` | `human_gate` | Задача, точный SHA, caller-owned contract | Подтверждённая постановка; JSON передаётся следующему агенту через `workflow_steer` | Запуск не продолжается без `workflow_approve` |
 | `specification` | `agent` | Задача, ревизия, ограничения, AC, Project Context | `task-spec.schema.json` | Read-only; Skill requirements-engineering |
 | `planning` | `agent` | Спецификация и репозиторий на точной ревизии | `implementation-plan.schema.json` | Read-only; одна ограниченная задача реализации |
 | `implementation` | `agent` | Спецификация, план и Project Context | Изменения кода и отчёт | OS sandbox workspace-write; без запуска команд проекта на хосте |
@@ -115,8 +125,9 @@
 | `adjudication` | `agent` | Четыре Judge report и `verification_pre` | `adjudication.schema.json` | Read-only; отсутствующий Judge или провал предварительной проверки исключает accept |
 | `verification` | `verifier` | Тот же неизменённый caller-owned contract | Финальный вердикт и свидетельства | Повторный запуск после всех agent-узлов; финальный barrier |
 | `decision_router` | `router` | Решение арбитра и финальный вердикт | Только accept + verified → approval gate | Декларативные условия Claw |
-| `approval_gate` | `human_gate` | Diff, отчёты, свидетельства и риск | Явное одобрение/отклонение | Одобрение не выполняет push/merge/deploy |
-| `exception_gate` | `human_gate` | Ошибки, неполные отчёты, провалы и разногласия | Рассмотрение исключения | Одобрение означает ознакомление, не разрешение на доставку |
+| `approval_gate` | `human_gate` | Diff, отчёты, свидетельства и риск | Явное одобрение/отклонение | После ответа переходит в `workflow_end`; одобрение не выполняет push/merge/deploy |
+| `exception_gate` | `human_gate` | Ошибки, неполные отчёты, провалы и разногласия | Рассмотрение исключения | После ответа переходит в `workflow_end`; одобрение означает ознакомление, не разрешение на доставку |
+| `workflow_end` | `router` | Завершившийся human gate | Терминальное завершение run | Пустой список маршрутов; не запускает новых агентов или проверок |
 
 ### 4.1. Узел подготовки спецификации
 
