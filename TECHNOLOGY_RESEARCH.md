@@ -362,14 +362,16 @@ find ~/.claw-orchestrator/wf -mindepth 1 -maxdepth 2 -type f \\
 ## 12. Текущий статус платформы
 
 - **Orchestration runtime:** Claw Orchestrator 8.15.1. Собственный оркестратор и второй workflow runtime не создаются.
-- **Execution engines:** WorkflowSpec назначает Codex CLI для записи в workspace-write и OpenCode для read-only анализа/Judge. Реальные engine/model defaults и их доступность в текущей локальной конфигурации не подтверждены.
+- **Execution engines:** WorkflowSpec явно назначает Codex CLI для Implementer/Test Engineer и OpenCode для Specification/Planning/Judges/Adjudicator. `defaults.engine=opencode` — только резервное значение для узлов/сессий без явного engine; подготовлен скрипт `operator/configure-claw.sh`, но локально он ещё не запускался. Модели и авторизация CLI не меняются скриптом; реальный запрос к каждому движку не подтверждён.
 - **Workflow:** декларативный end-to-end WorkflowSpec находится в platform/workflow/workflow.json: Specification, Planning, Implementer, Test Engineer, два verifier этапа, четыре независимых Judge, Adjudicator, router и human gates; предусмотрены два цикла исправлений.
 - **Роли и Skills:** девять ролей и пятнадцать Skills — восемь универсальных и семь доменных. Skills синхронизируются с appendSystemPrompt через CI.
 - **Контракты:** JSON Schema для task input, task spec, plan, acceptance contract, Judge reports, adjudication, evidence и release outcome. Task spec переносит quality_gates и blocking_questions; specification_blocked/human_approval_required блокируют автоматический accept/revise.
 - **Harness:** добавлены базовый Containerfile verifier image и локальный preflight rootless Podman. Ни preflight, ни реальный запуск verifier в пользовательской среде пока не выполнены.
-- **CI:** GitHub Actions проверяет JSON/Schema, WorkflowSpec topology, соответствие Skills, security fields, intake templates, quality gates и shell preflight. Зелёный CI подтверждает статическую целостность, не runtime.
+- **Dashboard и операторский контроль:** встроенный Dashboard Claw 8.15.1 используется как панель Runs (просмотр последних 50 запусков, узлы, ошибки, вердикт, evidence и расходы); запуск и управляющие операции выполняются через отдельную OpenCode-консоль с allowlist семи workflow MCP-инструментов. Dashboard не является редактором конфигурации engines и не запускает WorkflowSpec платформы через вкладки Council/Autoloop/Forge. Руководство находится в `operator/DASHBOARD_GUIDE.md`.
+- **CI:** GitHub Actions проверяет JSON/Schema, WorkflowSpec topology, соответствие Skills, security fields, intake templates, quality gates, shell preflight, скрипты настройки Claw/защиты main. Зелёный CI подтверждает статическую целостность, не runtime.
 - **Delivery/evaluation:** workflow не выполняет push/merge/deploy; завершение требует human approval. Claw ledger и release-outcome schema/template предназначены для сбора метрик.
 - **OpenHands:** не включён в обязательный начальный стек.
+- **Защита Git:** `main` пока не защищена (`protected=false`); подготовлен `operator/protect-main.sh` для PR-only, обязательного `static-validation`, запрета force-push/deletion. Скрипт не запускался.
 - **No-Go:** сохраняется до подтверждения локальной rootless изоляции verifier и агентских sandbox, защиты секретов/контрактов/evidence, реального human approval и recovery.
 - **Следующий блокирующий этап:** локально выполнить preflight под тем же OS-пользователем, что запускает clawo serve; затем проверить engines и провести сквозной smoke run на отдельном benchmark-клоне. LB_Calc_Web и одноразовое Java-приложение не использовать.
 
