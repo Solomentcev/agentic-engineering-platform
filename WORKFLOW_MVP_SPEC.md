@@ -172,7 +172,7 @@ Adjudicator сопоставляет четыре Judge report и результ
 
 ### 4.7. Человеческий контроль и завершение
 
-Router направляет запуск в approval_gate только если structured decision арбитра равен accept и узел verification сформировал финальный вердикт verified. Все остальные состояния направляются в exception_gate. Одобрение exception_gate не разрешает доставку.
+Router направляет запуск в approval_gate только если structured decision арбитра равен accept, human_approval_required=false, все четыре Judge вернули pass с ожидаемыми role/report ID, а verification сформировал финальный verified. При decision=revise, verdict Security Judge=pass, human_approval_required=false, валидных четырёх Judge и visits_lt(implementation, 2) Router возвращает задачу Implementer; далее Test Engineer, verifier, Judges и Adjudicator повторяются. Implementer и Test Engineer продолжают свои сессии и получают предыдущие отчёты. После двух циклов, при human_review/reject, провале Security Judge или неполных отчётах запуск направляется в exception_gate. Одобрение exception_gate не разрешает доставку.
 
 Оба human_gate являются терминальными узлами текущего workflow. Claw сохраняет состояние, отчёты, evidence и локальную ветку запуска. После успешного approval отдельный export-release.mjs может сформировать локальный git bundle и manifest; скрипт повторно проверяет verified, accept и human approval. Автоматические push, merge, deploy и release не выполняются.
 
