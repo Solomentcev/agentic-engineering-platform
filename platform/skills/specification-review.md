@@ -1,6 +1,6 @@
 # Skill: проверка соответствия спецификации
 
-Применяется Specification Judge. Только чтение. Выход — отдельный Judge Report по `contracts/judge-report.schema.json`.
+Применяется Specification Judge. Только чтение. Выход — отдельный Judge Report по JSON Schema, встроенной в узел текущего Judge.
 
 ## Порядок проверки
 1. Установи точную проверяемую ревизию и сверь её с task spec и evidence.
