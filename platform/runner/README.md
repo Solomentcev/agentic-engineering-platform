@@ -1,12 +1,12 @@
 ## Назначение
 
-Скрипт preflight.sh проверяет только базовый профиль локального rootless Podman, который должен использоваться в caller-owned acceptance contract:
+Скрипт preflight.sh проверяет только базовый профиль локального rootless Podman, который должен использоваться в caller-owned acceptance contract. Запускай его от того же OS-пользователя и в том же rootless Podman storage, под которым работает clawo serve; иначе результат не характеризует среду Claw:
 
 - Podman подтверждает rootless=true;
 - образ уже загружен и адресован immutable sha256 digest (pull не выполняется);
 - контейнер стартует с network=none, read-only rootfs, drop ALL capabilities и no-new-privileges;
 - временная файловая система и единственный тестовый workspace доступны для записи;
-- в контейнер не опубликованы стандартные Docker/Podman управляющие сокеты.
+- в контейнер не опубликованы известные Docker/Podman управляющие сокеты.
 
 Это проверка конфигурации среды, а не runner для проекта и не доказательство полного выполнения No-Go.
 
