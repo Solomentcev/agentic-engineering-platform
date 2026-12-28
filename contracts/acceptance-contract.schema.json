@@ -98,7 +98,8 @@
                 "additionalProperties": false,
                 "required": [
                   "type",
-                  "cmd"
+                  "cmd",
+                  "args"
                 ],
                 "properties": {
                   "type": {
@@ -193,7 +194,8 @@
                 "additionalProperties": false,
                 "required": [
                   "type",
-                  "cmd"
+                  "cmd",
+                  "args"
                 ],
                 "properties": {
                   "type": {
