@@ -13,7 +13,7 @@ const record = (() => {
 if (!/^REL-[A-Za-z0-9._:-]+$/.test(record.release_id || "")) die("release_id должен иметь формат REL-...");
 if (!record.run_id || !record.task_id) die("run_id и task_id обязательны");
 if (!["released", "rolled_back", "not_released"].includes(record.status)) die("status: released|rolled_back|not_released");
-if (record.status !== "not_released" && !record.released_at) die("released_at обязателен для выпущенного изменения");
+if (record.status !== "not_released" && (!record.released_at || !Number.isFinite(Date.parse(record.released_at)))) die("released_at должен быть корректной датой ISO 8601");
 for (const key of ["pre_release_defects", "escaped_defects"]) {
   if (!Number.isInteger(record[key]) || record[key] < 0) die(key + " должен быть неотрицательным целым числом");
 }
