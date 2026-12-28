@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import fs from "node:fs";
 import path from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
 function fail(message, code = 125) {
   console.error("[harness] " + message);
@@ -33,14 +34,9 @@ const hostEnv = Object.fromEntries(
     .map((key) => [key, process.env[key]])
 );
 let repoRoot;
-try {
-  repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]
-  }).trim();
-} catch {
-  fail("текущая рабочая область не является Git-репозиторием");
-}
-repoRoot = path.resolve(repoRoot);
+try { repoRoot = fs.realpathSync(process.cwd()); }
+catch (error) { fail("не удалось определить корень рабочей области: " + error.message); }
+if (!fs.statSync(repoRoot).isDirectory()) fail("рабочая область не является каталогом");
 const relativeCwd = path.normalize(options.cwd || ".");
 if (path.isAbsolute(relativeCwd) || relativeCwd === ".." || relativeCwd.startsWith(".." + path.sep)) {
   fail("рабочий каталог проверки должен находиться внутри репозитория", 2);
