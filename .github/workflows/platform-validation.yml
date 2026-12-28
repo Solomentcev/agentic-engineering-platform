@@ -46,6 +46,8 @@ jobs:
           test -f platform/skills/security-review.md
           test -f platform/skills/adjudication.md
           grep -q 'verification_pre' platform/workflow/start.mjs
+          grep -q 'pre_verification_router' platform/workflow/start.mjs
+          grep -q 'judge_roles.3' platform/workflow/start.mjs
       - name: Проверить оценку результатов
         run: |
           test -f contracts/release-outcome.schema.json
