@@ -1,95 +1,43 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Структура входной задачи для Claw workflow",
+  "$id": "https://github.com/Solomentcev/agentic-engineering-platform/blob/main/contracts/task-input.schema.json",
+  "title": "Структурированная постановка инженерной задачи",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "task",
+    "task_id",
+    "title",
+    "description",
     "repository",
-    "acceptance_contract_file",
-    "execution"
+    "scope",
+    "acceptance_contract_id",
+    "acceptance_criteria",
+    "risk_level"
   ],
   "properties": {
-    "task": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "task_id",
-        "title",
-        "description",
-        "scope"
-      ],
-      "properties": {
-        "task_id": {
-          "type": "string",
-          "pattern": "^TASK-[A-Za-z0-9._:-]+$"
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1
-        },
-        "description": {
-          "type": "string",
-          "minLength": 1
-        },
-        "scope": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "in_scope",
-            "out_of_scope"
-          ],
-          "properties": {
-            "in_scope": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "out_of_scope": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              }
-            }
-          }
-        },
-        "constraints": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "risk_level": {
-          "enum": [
-            "low",
-            "medium",
-            "high",
-            "critical"
-          ]
-        }
-      }
+    "task_id": {
+      "type": "string",
+      "pattern": "^TASK-[A-Za-z0-9._:-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
     },
     "repository": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "path",
         "url",
         "revision"
       ],
       "properties": {
-        "path": {
-          "type": "string",
-          "pattern": "^/",
-          "description": "Абсолютный путь к локальному Git checkout"
-        },
         "url": {
           "type": "string",
-          "minLength": 1
+          "format": "uri"
         },
         "revision": {
           "type": "string",
@@ -97,56 +45,89 @@
         }
       }
     },
-    "acceptance_contract_file": {
-      "type": "string",
-      "pattern": "^/"
-    },
-    "project_context_file": {
-      "type": "string",
-      "pattern": "^/"
-    },
-    "execution": {
+    "scope": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "image"
+        "in_scope",
+        "out_of_scope"
       ],
       "properties": {
-        "image": {
-          "type": "string",
-          "minLength": 1
+        "in_scope": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "max_budget_usd": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 20,
-          "default": 2,
-          "description": "Общий лимит Claw run в USD; по умолчанию 2"
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
-    "engines": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "read_only": {
-          "enum": [
-            "opencode",
-            "codex",
-            "claude",
-            "grok",
-            "cursor"
-          ]
-        },
-        "write": {
-          "enum": [
-            "codex",
-            "claude",
-            "grok",
-            "cursor"
-          ]
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "acceptance_contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "verification"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^AC-[0-9]{3,}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification": {
+            "enum": [
+              "automated",
+              "manual",
+              "judge"
+            ]
+          },
+          "verification_details": {
+            "type": "string"
+          }
         }
       }
+    },
+    "risk_level": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "human_approval_required": {
+      "type": "boolean"
     }
   }
 }
