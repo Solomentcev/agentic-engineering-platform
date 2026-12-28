@@ -14,7 +14,8 @@
         ],
         "protocol": "legacy",
         "environment": {
-          "CLAWO_MCP_TOOLS": "workflow_start,workflow_status,workflow_list,workflow_resume,workflow_cancel,workflow_steer,workflow_approve"
+          "CLAWO_MCP_TOOLS": "workflow_start,workflow_status,workflow_list,workflow_resume,workflow_cancel,workflow_steer,workflow_approve",
+          "CLAWO_CONFIG": "./claw-config.json"
         }
       }
     }
