@@ -67,7 +67,8 @@ const podmanArgs = [
   "--cap-drop=ALL", "--security-opt=no-new-privileges", "--userns=keep-id",
   "--user", String(uid) + ":" + String(gid),
   "--pids-limit=512", "--memory=4g", "--cpus=2",
-  "--tmpfs", "/tmp:rw,noexec,nosuid,size=1g",
+  "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
+  "--env", "HOME=/tmp", "--env", "TMPDIR=/tmp",
   "--mount", "type=bind,src=" + repoRoot + ",dst=/workspace,rw",
   "--workdir", relativeCheckDir ? "/workspace/" + relativeCheckDir : "/workspace",
   options.image, ...options.command
