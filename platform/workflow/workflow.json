@@ -1671,14 +1671,14 @@
       "default": "exception_gate"
     },
     {
-      "id": "approval_gate",
-      "kind": "human_gate",
-      "prompt": "Все acceptance checks verified, четыре Judge вынесли pass, Adjudicator принял результат. Проверь diff, evidence и риски. Одобрение подтверждает готовность к интеграции, но не выполняет push, merge или deploy."
-    },
-    {
       "id": "exception_gate",
       "kind": "human_gate",
       "prompt": "Автоматический маршрут не пройден: verifier не смог выполнить проверку, отсутствует/невалиден Judge, есть high/critical или иное блокирующее замечание, требуется human review либо исчерпаны два цикла исправлений. Изучи результаты и evidence. Одобрение означает только принятие исключения и не разрешает интеграцию или доставку."
+    },
+    {
+      "id": "approval_gate",
+      "kind": "human_gate",
+      "prompt": "Все acceptance checks verified, четыре Judge вынесли pass, Adjudicator принял результат. Проверь diff, evidence и риски. Одобрение подтверждает готовность к интеграции, но не выполняет push, merge или deploy."
     }
   ],
   "forum": false
