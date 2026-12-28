@@ -190,6 +190,7 @@ Run ledger, события, спецификация запуска и evidence 
 Не запускай реализацию и проверки недоверенного кода, если:
 
 - verifier выполняет команды проекта на хосте, а не внутри проверенной изоляции;
+- Codex/OpenCode могут читать `~/.codex`, `~/.config`, `~/.ssh`, `.env` или другие host credentials из своей сессии; `workspace-write` и Claw `read-only` сами по себе не доказывают запрет такого чтения;
 - контейнер получает host home, credential-файлы, секреты, runtime sockets или ненужные mounts;
 - контейнер имеет сеть без явного обоснования;
 - используется mutable image tag вместо immutable digest;
