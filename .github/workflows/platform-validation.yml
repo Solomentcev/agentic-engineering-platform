@@ -94,10 +94,10 @@ jobs:
           }
           check_skill specification requirements-engineering
           check_skill planning repository-analysis-and-planning
-          expected="$(cat platform/skills/implementation-and-testing.md; printf '\n\n---\n\n'; cat platform/skills/backend-and-database-development.md; printf '\n\n---\n\n'; cat platform/skills/ci-cd-engineering.md; printf '\n\n---\n\n'; cat platform/skills/observability-engineering.md)"
+          expected="$(printf '%s\n\n---\n\n%s\n\n---\n\n%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/backend-and-database-development.md)" "$(cat platform/skills/ci-cd-engineering.md)" "$(cat platform/skills/observability-engineering.md)")"
           jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
           echo "OK implementation -> base + applicable engineering Skills"
-          expected="$(cat platform/skills/implementation-and-testing.md; printf '\n\n---\n\n'; cat platform/skills/test-engineering.md)"
+          expected="$(printf '%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/test-engineering.md)")"
           jq -e --arg expected "$expected" '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
           echo "OK test_engineering -> base + applicable testing Skills"
           check_skill judge_specification specification-review
