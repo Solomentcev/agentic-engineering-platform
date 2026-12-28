@@ -136,6 +136,18 @@ test("report собирает runtime outcomes, review latency и post-release �
       }));
       return;
     }
+    if (request.url === "/workflow/run-2/state") {
+      response.end(JSON.stringify({
+        ok: true,
+        nodes: {
+          exception_gate: {
+            startedAt: "2026-12-28T10:00:00Z",
+            endedAt: "2026-12-28T10:03:00Z"
+          }
+        }
+      }));
+      return;
+    }
     response.writeHead(404);
     response.end(JSON.stringify({ ok: false }));
   });
@@ -158,7 +170,7 @@ test("report собирает runtime outcomes, review latency и post-release �
   assert.equal(report.verified_rate, 0.5);
   assert.equal(report.cycle_time_median_minutes, 3);
   assert.equal(report.cost_per_verified_usd, 7);
-  assert.equal(report.review_latency_median_minutes, 5);
+  assert.equal(report.review_latency_median_minutes, 4);
   assert.equal(report.defect_escape_rate, 1 / 3);
   assert.equal(report.rollback_rate, 0);
   assert.equal(report.maintenance_effort_hours, 1.5);
