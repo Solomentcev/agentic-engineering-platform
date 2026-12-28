@@ -43,6 +43,11 @@ jobs:
           set -euo pipefail
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/task-input.schema.json -d templates/task-input.template.json --spec=draft2020 -c ajv-formats
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/acceptance-contract.schema.json -d templates/acceptance-contract.template.json --spec=draft2020 -c ajv-formats
+          # Validate the actual CHECK fixture embedded in SKILL-EVAL-01, not just its prose.
+          awk '/^## SKILL-EVAL-01/{in_case=1} in_case && /^```json$/{capture=1; next} capture && /^```$/{exit} capture{print}' platform/evaluations/skill-quality-cases.md > /tmp/skill-eval-01-check.json
+          jq -e '.id == "CHECK-001" and .criterion_ids == ["AC-001"] and .spec.type == "file" and .spec.path == "evidence/latency.json"' /tmp/skill-eval-01-check.json >/dev/null
+          jq --slurpfile check /tmp/skill-eval-01-check.json '.acceptance_criteria[0].description = "p95 latency должна быть приемлемой" | .acceptance_criteria[0].verification_details = "CHECK-001" | .checks = $check' templates/acceptance-contract.template.json > /tmp/skill-eval-01-contract.json
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/acceptance-contract.schema.json -d /tmp/skill-eval-01-contract.json --spec=draft2020 -c ajv-formats
           npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv validate -s contracts/release-outcome.schema.json -d templates/release-outcome.template.json --spec=draft2020 -c ajv-formats
           jq -e '.task_input and .acceptance_contract' templates/workflow-intake.template.json >/dev/null
           jq '.task_input' templates/workflow-intake.template.json > /tmp/workflow-task-input.json
@@ -94,12 +99,22 @@ jobs:
           }
           check_skill specification requirements-engineering
           check_skill planning repository-analysis-and-planning
-          expected="$(printf '%s\n\n---\n\n%s\n\n---\n\n%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/backend-and-database-development.md)" "$(cat platform/skills/ci-cd-engineering.md)" "$(cat platform/skills/observability-engineering.md)")"
-          jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
-          echo "OK implementation -> base + applicable engineering Skills"
-          expected="$(printf '%s\n\n---\n\n%s' "$(cat platform/skills/implementation-and-testing.md)" "$(cat platform/skills/test-engineering.md)")"
+          expected="$(cat platform/skills/implementation-and-testing.md)"
+          jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) | startswith($expected)' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | contains("полный текст соответствующего Skill явно передан оператором") and contains("backend-and-database-development") and contains("ci-cd-engineering") and contains("observability-engineering"))' "$file" >/dev/null
+          echo "OK implementation -> Implementer-only core + explicit conditional domain loading"
+          expected="$(cat platform/skills/test-engineering.md)"
           jq -e --arg expected "$expected" '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
-          echo "OK test_engineering -> base + applicable testing Skills"
+          echo "OK test_engineering -> Test Engineer-only Skill"
+          jq -e '.nodes[] | select(.id == "implementation") | (.prompt | contains("могут отсутствовать на первом проходе") and contains("не выдумывай отсутствующие артефакты"))' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "test_engineering") | (.prompt | contains("могут отсутствовать на первом проходе") and contains("не выдумывай отсутствующие артефакты"))' "$file" >/dev/null
+          jq -e '.nodes[] | select(.id == "implementation" or .id == "test_engineering") | (.prompt | contains("не более 2500 символов"))' "$file" | grep -q true
+          jq -e '.properties.acceptance_criteria.maxItems == 12 and .properties.blocking_questions.maxItems == 6' contracts/task-spec.schema.json >/dev/null
+          jq -e '.properties.tasks.maxItems == 10 and .properties.execution_order.maxItems == 10' contracts/implementation-plan.schema.json >/dev/null
+          jq -e '.properties.findings.maxItems == 10 and .properties.criteria_assessments.maxItems == 12' contracts/judge-report.schema.json >/dev/null
+          jq -e '.properties.required_actions.maxItems == 10 and .properties.rationale.maxLength == 600' contracts/adjudication.schema.json >/dev/null
+          test "$(jq -r '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | length)' "$file")" -lt 3000
+          test "$(jq -r '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | length)' "$file")" -lt 3000
           check_skill judge_specification specification-review
           check_skill judge_code architecture-code-review
           check_skill judge_testing testing-review
@@ -143,7 +158,11 @@ jobs:
         run: |
           set -euo pipefail
           test -s platform/evaluations/skill-quality-cases.md
-          test "$(grep -c '^## SKILL-EVAL-' platform/evaluations/skill-quality-cases.md)" -ge 7
+          test "$(grep -c '^## SKILL-EVAL-' platform/evaluations/skill-quality-cases.md)" -eq 9
+          grep -Fq '## SKILL-EVAL-08 — архитектурное ревью изменения' platform/evaluations/skill-quality-cases.md
+          grep -Fq '## SKILL-EVAL-09 — наблюдаемость без утечки и cardinality explosion' platform/evaluations/skill-quality-cases.md
+          grep -Fq '**Pass:** не менее 8/10, R=2, D=2, E=2' platform/evaluations/skill-quality-cases.md
+          grep -Fq 'CHECK-001' platform/evaluations/skill-quality-cases.md
           file=platform/workflow/workflow.json
           for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication backend-and-database-development ci-cd-engineering observability-engineering test-engineering; do
             test -s "platform/skills/$skill.md"
@@ -162,6 +181,12 @@ jobs:
             test -s "platform/roles/$role.md"
           done
           test "$(find platform/roles -maxdepth 1 -type f -name '*.md' | wc -l)" -eq 9
+          # Role/skill ownership must not regress into a mixed executor prompt.
+          ! grep -Eq '^## Test Engineer$' platform/skills/implementation-and-testing.md
+          ! grep -Eq '^## Implementer$' platform/skills/test-engineering.md
+          ! grep -Eq 'test-engineering.*условный' AGENT_SKILL_CATALOG.md
+          grep -Fq '| Test Engineer | test-engineering | — |' AGENT_SKILL_CATALOG.md
+          grep -Fq 'только если изменяется' AGENT_SKILL_CATALOG.md
           for retired in java-testing application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
             test ! -e "platform/skills/$retired.md"
           done

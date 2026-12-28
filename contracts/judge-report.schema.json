@@ -70,17 +70,21 @@
           },
           "rationale": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 350
           },
           "evidence_refs": {
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 1
-            }
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "maxItems": 4
           }
         }
-      }
+      },
+      "maxItems": 12
     },
     "findings": {
       "type": "array",
@@ -120,10 +124,12 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 450
           },
           "file": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 240
           },
           "line_start": {
             "type": "integer",
@@ -137,21 +143,27 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 160
             },
-            "minItems": 1
+            "minItems": 1,
+            "maxItems": 4
           },
           "recommendation": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 300
           }
         }
-      }
+      },
+      "maxItems": 10
     },
     "limitations": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 250
+      },
+      "maxItems": 5
     },
     "completed_at": {
       "type": "string",

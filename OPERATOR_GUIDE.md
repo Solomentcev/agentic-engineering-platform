@@ -119,6 +119,25 @@ clawo workflow cancel <run-id>
 
 Из MCP используются соответствующие `workflow_status`, `workflow_list`, `workflow_resume`, `workflow_steer`, `workflow_approve` и `workflow_cancel`.
 
+## 5.1. Передача доменного Skill без раздувания контекста
+
+Полные доменные Skills не встроены в prompt Implementer постоянно. Если scope затрагивает backend/database, CI/CD или observability, оператор должен передать только соответствующую методику через штатный `workflow_steer`. Claw добавляет steer перед prompt следующего agent node; это не загрузка файла агентом и не автоматический выбор Skill.
+
+Порядок:
+1. Следи за run через `workflow_status` / `clawo workflow show <run-id>`.
+2. На первом проходе дождись, когда `planning` выполняется, а `implementation` ещё не стартовал. При repair — когда `adjudication` выполняется и следующий agent node по маршруту будет `implementation`.
+3. Передай только применимый Skill, например:
+
+```bash
+clawo workflow steer <run-id> "$(cat platform/skills/backend-and-database-development.md)"
+```
+
+Для CI/CD используй `ci-cd-engineering.md`, для observability — `observability-engineering.md`. Не передавай все три методики «на всякий случай».
+4. Убедись по состоянию и событиям run, что steer доставлен следующему узлу и не был потреблён другим агентом. Если это нельзя подтвердить, останови выполнение до изменения доменного участка.
+5. Если задача затрагивает несколько доменов, объедини только соответствующие Skills в одно steer-сообщение, чтобы оно было потреблено одним Implementer turn.
+
+Не отправляй domain Skill, когда следующим агентом будет Test Engineer или Judge. Не предполагай, что Claw сам читает markdown по пути или что сообщение автоматически адресуется конкретному узлу.
+
 ## 6. Dashboard Claw Orchestrator
 
 Dashboard доступен по адресу `http://127.0.0.1:18796/dashboard` и служит штатной панелью наблюдения за durable Workflow runs. Он не является универсальной страницей конфигурации Claw. Подробная карта вкладок, доступных данных, безопасного доступа и сценариев оператора находится в [operator/DASHBOARD_GUIDE.md](operator/DASHBOARD_GUIDE.md).

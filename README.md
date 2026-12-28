@@ -47,4 +47,4 @@ Claw хранит runtime-сведения о запусках, длительн
 
 ## Состояние репозитория
 
-В GitHub осталась только ветка `main`. Статический CI проходит на последней подтверждённой конфигурации, но локальный Claw run и preflight rootless Podman ещё не выполнены. Защита ветки не включена (`protected=false`); её необходимо настроить в GitHub Repository Settings с обязательным успешным `static-validation`, запретом force-push и удаления `main`. До фактического применения правил ветка остаётся незащищённой.
+Состояние веток и branch protection нужно проверять непосредственно в GitHub: README не фиксирует изменяемый список веток. На момент последней проверки обнаружены `main`, `quality/roles-skills-workflow` и `skills/operational-methods`; защита `main` не включена (`protected=false`). Локальный Claw run и preflight rootless Podman не подтверждены. До проверки изоляции и настройки обязательного `static-validation`, запрета force-push и удаления `main` ветка остаётся незащищённой.

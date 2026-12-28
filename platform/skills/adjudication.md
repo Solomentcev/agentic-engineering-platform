@@ -9,6 +9,9 @@
 4. Построй компактную матрицу AC-ID → CHECK-ID → required gate → Judge assessment → evidence ID.
 5. Сгруппируй findings по причине; одинаковые findings не считай независимыми подтверждениями. Сохрани все уникальные блокеры.
 
+## Ограничение объёма
+Adjudication допускает не более 10 required_actions. Если для безопасного решения нужно больше действий, не отбрасывай блокеры: выбери human_review и запроси разбиение задачи на меньшие scope.
+
 ## Правила решения
 - **accept:** все AC pass; все required gates verified; все четыре Judge pass; нет blocking findings и существенных неразрешённых разногласий; спецификация не заблокирована; human approval не требуется.
 - **revise:** дефект исправим в пределах scope; отчёты валидны; Security pass; нет high/critical; gates выполнены; human approval не требуется. Верни только finding IDs и конкретные required_actions.

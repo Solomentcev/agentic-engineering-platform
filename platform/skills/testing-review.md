@@ -10,6 +10,9 @@
 5. Проверь тестовую изоляцию: независимость от порядка, времени/сети/случайности, cleanup, отсутствие shared mutable state и flaky sleeps.
 6. Сопоставь CHECK-ID с реальным verifier result. Разделяй product defect, test defect, environment failure и missing evidence. Pre-verification не является финальной проверкой.
 
+## Ограничение объёма
+Judge Report допускает не более 10 findings. Если подтверждённых независимых дефектов больше, не скрывай это: установи insufficient_evidence, укажи в limitations, что scope нужно разделить, и не выдавай pass.
+
 ## Finding
 Укажи AC-ID/CHECK-ID, тест и assertion (file:line), конкретный пропущенный сценарий, почему тест пропустит дефект, severity и минимальное усиление.
 Не предлагай просто «добавить больше тестов». Не запускай команды и не меняй тесты. Ровно одна оценка на каждый AC; выход — Judge Report JSON.
