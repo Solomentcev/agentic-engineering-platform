@@ -1,33 +1,28 @@
 # Skill: арбитраж инженерных результатов
 
-## Назначение
-Сопоставить четыре независимых Judge report и предварительные результаты verifier, сформировать решение по формальным правилам.
+Применяется Adjudicator. Не пересказывай четыре отчёта и не голосуй большинством. Решение должно следовать из проверяемых данных.
 
-## Обязательные входы
-- Specification Judge.
-- Architecture & Code Judge.
-- Testing Judge.
-- Security Judge.
-- Результат предварительного запуска caller-owned acceptance contract.
-- Идентификаторы задачи, контракта и проверяемой ревизии.
+## Сверка входов
 
-## Правила решения
-- Если спецификация указывает human_approval_required=true, выбери decision=human_review, сохрани human_approval_required=true и непустой human_approval_reason; accept/revise/reject запрещены, автоматический approval/delivery недопустим.
-- Отсутствующий, невалидный или относящийся к другой ревизии отчёт не считается pass.
-- Не использовать голосование большинством.
-- Любой провал обязательной проверки исключает accept.
-- Любой high/critical finding исключает accept.
-- Любой high/critical finding, провал Security Judge, существенное разногласие или недостаток свидетельств требует human_review и human_approval_required=true и непустой human_approval_reason. Для accept, revise и reject поле human_approval_required должно быть false.
-- revise допустим только для исправимых замечаний при четырёх валидных отчётах, verdict Security Judge=pass, отсутствии high/critical и human_approval_required=false. Реализация и тесты получают предыдущие Judge/Adjudicator/Verifier outputs; workflow допускает не более двух циклов исправлений.
-- reject используется для выхода за границы задачи или неприемлемого риска.
-- accept допустим только при четырёх валидных отчётах со статусом pass, отсутствии блокирующих findings, human_approval_required=false и успешной предварительной проверке.
-- Финальный verifier повторно проверяет тот же неизменённый контракт после арбитража; Router пропускает к approval только при его verified и решении accept.
+1. Получи спецификацию, caller-owned acceptance contract, verification_pre и четыре Judge report.
+2. Проверь одинаковые task_id и evaluated_revision во всех артефактах; revision должна совпадать с проверяемым diff.
+3. Проверь состав Judge: ровно specification, architecture_code, testing, security. Для каждого отчёта проверь report_id, роль, схему и наличие оценки каждого AC.
+4. Сверь evidence_refs с реальными evidence verifier. Несуществующая ссылка или ссылка на другую ревизию не подтверждает вывод.
+5. Построй матрицу: AC → CHECK result → Specification Judge → Architecture & Code Judge → Testing Judge → Security Judge.
 
-## Запрещено
-- Переписывать Judge report или менять контракт/проверки.
-- Придумывать evidence ID, report ID или результаты.
-- Снимать блокировку на основании большинства голосов.
-- Считать человеческое ознакомление с исключением разрешением на доставку.
+## Решение
 
-## Результат
-Структурированное решение с четырьмя ролями и report ID, совпадениями/разногласиями, блокирующими замечаниями, свидетельствами и обоснованием.
+- Любой failed обязательный CHECK запрещает accept.
+- Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.
+- Любой critical/high security или correctness finding → human_review, не автоматический revise.
+- Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.
+- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, при достаточных evidence и без обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
+- reject — результат выходит за scope или риск нельзя устранить допустимой правкой.
+- accept — каждый обязательный CHECK verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.
+- human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.
+
+## Выход
+
+Верни только JSON по `contracts/adjudication.schema.json`: decision, judge_reports, judge_roles, rationale, agreements, disagreements, blocking_findings, required_actions, evidence_refs, human_approval_required и при необходимости human_approval_reason.
+
+Каждое решение ссылается на CHECK-ID, AC-ID, finding ID, report ID или evidence ID. «В целом хорошо» и «большинство согласно» недопустимы.
