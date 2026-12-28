@@ -2,43 +2,64 @@
 
 ## Принцип
 
-Workflow описан декларативно в `workflow.json` и исполняется самим Claw Orchestrator 8.15.1. В проекте нет собственного launcher, API-клиента, маршрутизатора, менеджера повторов или хранилища состояния.
+Workflow описан декларативно в workflow.json и исполняется Claw Orchestrator 8.15.1. Собственный оркестратор, launcher, API-клиент, маршрутизатор и хранилище состояния не создаются.
 
 ## Состав процесса
 
-1. `task_intake` — human gate получает задачу и её ограничения.
-2. `specification` — Specification Agent.
-3. `planning` — Repository Analyst & Planner.
-4. `implementation` — Implementer.
-5. `test_engineering` — Test Engineer.
-6. `verification_pre` — предварительный запуск caller-owned acceptance contract.
+1. task_intake — human gate получает постановку.
+2. specification — Specification Agent формирует task spec.
+3. planning — Repository Analyst & Planner исследует репозиторий и строит план.
+4. implementation — Implementer меняет production-код.
+5. test_engineering — Test Engineer проектирует и меняет тесты.
+6. verification_pre — предварительный запуск caller-owned acceptance contract.
 7. Четыре независимых read-only Judge: Specification, Architecture & Code, Testing, Security.
-8. `adjudication` — Adjudicator сопоставляет четыре заключения и evidence.
-9. `verification` — финальный запуск того же acceptance contract.
-10. `decision_router` — принимает только декларативное решение по результатам узлов; revise возвращает задачу на исправление максимум на два цикла, только при pass Security Judge и без human-review requirement.
-11. `approval_gate` или `exception_gate` — обязательное решение человека.
+8. adjudication — Adjudicator сопоставляет четыре заключения и evidence.
+9. verification — финальный запуск того же acceptance contract.
+10. decision_router — accept ведёт к approval gate; исправимый revise возвращает задачу в цикл максимум на два прохода.
+11. approval_gate или exception_gate — обязательное решение человека.
 
 ## Запуск через Claw MCP
 
-Запуск декларативного WorkflowSpec выполняется штатным инструментом `workflow_start` Claw MCP. CLI Claw 8.15.1 предоставляет управление запусками (`clawo workflow list/show/resume/cancel/approve`), но не отдельную команду чтения произвольного JSON workflow-файла. Поэтому JSON передаётся в параметр `spec` инструмента `workflow_start`; никакой локальный JS launcher для этого не нужен.
+Штатный инструмент Claw MCP — workflow_start. Его параметр spec должен содержать полный WorkflowSpec. Вызов не принимает cwd и contract отдельными параметрами: их нужно добавить в объект spec перед передачей.
 
-При старте передай:
-- `spec` — содержимое `platform/workflow/workflow.json`;
-- `cwd` — абсолютный путь к корню целевого Git checkout;
-- `isolation` и `maxBudgetUsd` уже заданы в JSON WorkflowSpec: отдельная ветка/worktree без host dependency links и лимит 2 USD; при необходимости лимит меняется осознанно в самом JSON;
-- `contract` — caller-owned acceptance contract, созданный до запуска и соответствующий `contracts/acceptance-contract.schema.json`.
+Порядок:
+1. Прочитай platform/workflow/workflow.json.
+2. Добавь в корневой объект spec поле cwd — абсолютный путь к целевому Git checkout/worktree.
+3. Добавь в корневой объект spec поле contract — объект caller-owned acceptance contract из templates/ или подготовленный для конкретной задачи.
+4. Передай получившийся объект в workflow_start({ spec }).
 
-В acceptance contract должны быть заданы проверяемые критерии и проверки. Для каждого automated AC в `verification_details` указывается соответствующий `CHECK-ID`; `checks[].criterion_ids` связывает проверку с AC. Нельзя поручать агенту самостоятельно создавать или менять контракт, по которому оценивается его работа. В контракте Claw использует `id` и `checks`; каждый check задаётся в нативном формате Claw (обёртка `{ "id": "...", "spec": {...}, "required": true }`). JSON Schema проекта требует, чтобы command/metric запускались только через rootless Podman, с отключённой сетью, read-only rootfs, сброшенными capabilities, no-new-privileges, ограничениями ресурсов, единственным mount `./:/workspace:rw` и образом по immutable SHA-256 digest.
+Статические isolation, maxNodeVisits и maxBudgetUsd уже заданы в workflow.json. Не меняй их для отдельного запуска без обоснования.
 
-Начальный `task_intake` — human gate. После старта передай JSON-постановку через `workflow_steer({ runId, text })` (или `clawo workflow steer <run-id> "<JSON>"`), затем ответь на gate через `workflow_approve({ runId, approved: true })` (или `clawo workflow approve <run-id>`). Steer передаётся следующему агенту. Общий форум отключён, поэтому Judge не читают заключения друг друга. Для одобрения результата используй `workflow_approve` только на `approval_gate`; отказ или исключение не разрешают интеграцию.
+### Контракт приёмки
 
-Инструмент `workflow_start` должен вызываться из доверенного operator MCP host. Не подключай Claw MCP ко всем агентам целевого репозитория: MCP предоставляет полномочия управления запусками и не является обычным read-only инструментом Judge.
+Контракт создаётся и фиксируется до запуска агентов. Для каждого automated AC в acceptance_criteria указывается CHECK-ID; check с тем же ID связывается с AC через criterion_ids. Поля acceptance_criteria, repository и criterion_ids — метаданные платформы для трассируемости; Claw 8.15.1 при нормализации использует contract.id, checks[].id, checks[].spec и checks[].required. Не рассчитывай, что Claw сам интерпретирует criterion_ids.
+
+В Claw передаётся нативная структура checks: { "id": "...", "spec": { ... }, "required": true }. Схема платформы дополнительно требует:
+- точного task_id, URL и базовой ревизии;
+- AC и CHECK-ID с согласованными ссылками;
+- для command/metric — запуск только через rootless Podman/VM, network=none, read-only rootfs, drop ALL capabilities, no-new-privileges, ограничения ресурсов, единственный writable mount ./:/workspace:rw и immutable image digest;
+- protectTests=true, tamperChecks=true, checkEnv=minimal, fixOnFailureRounds=0.
+
+Команда проверки передаётся как argv, не как shell string. Если необходим shell, он явно указывается внутри args (например, sh -lc); команда должна быть конкретной для целевого репозитория.
+
+Начальный task_intake — human gate. После старта:
+1. Передай JSON постановки через workflow_steer({ runId, text }) или clawo workflow steer.
+2. Подтверди прохождение intake через workflow_approve({ runId, approved: true }) или clawo workflow approve.
+3. Для финального результата отвечай только на approval_gate. Одобрение exception_gate означает рассмотрение исключения, но не разрешает интеграцию.
+
+Workflow запускается из доверенного operator MCP host. Не подключай Claw MCP ко всем агентам целевого репозитория: он предоставляет полномочия управления запусками, а не обычный read-only инструмент Judge.
 
 ## Проверки и изоляция
 
-Claw verifier штатно поддерживает command, metric, file, diff_policy, HTTP и screenshot checks. Но команды command/metric выполняются вне sandbox агента. Для недоверенного кода проверка должна вызываться через отдельный rootless Podman/VM sandbox с отключённой сетью, ограниченными ресурсами, read-only root filesystem и единственным writable mount для workspace. Нельзя считать простое выполнение `mvn test` или `npm test` непосредственно в контракте безопасным для недоверенного кода.
+Claw verifier выполняет command, metric, file, diff_policy, HTTP и screenshot checks. Command/metric исполняются вне sandbox агента. Поэтому для недоверенного кода команда контракта должна вызывать отдельную rootless Podman/VM среду; нельзя запускать mvn test, npm test или другие команды проекта непосредственно на хосте.
 
-До подтверждения этих границ действует No-Go из `WORKFLOW_MVP_SPEC.md`. Для базовой проверки rootless Podman и контейнерного профиля выполни `bash platform/runner/preflight.sh <image@sha256:digest> <target-worktree>`; описание и ограничения — в `platform/runner/README.md`. Успешный preflight не закрывает остальные пункты No-Go. Не передавай секреты через `passEnv`, prompt, файлы или логи.
+Базовую конфигурацию rootless Podman можно проверить локально:
+
+```bash
+bash platform/runner/preflight.sh <image@sha256:digest> <target-worktree>
+```
+
+Скрипт проверяет rootless=true, наличие локального immutable image и базовые флаги контейнерного профиля. Успешный preflight не закрывает остальные пункты No-Go из WORKFLOW_MVP_SPEC.md. До подтверждения полного перечня запуск недоверенного кода запрещён. Не передавай секреты через passEnv, prompts, файлы или логи.
 
 ## Управление запуском
 
@@ -51,16 +72,22 @@ clawo workflow approve <run-id> reject
 clawo workflow cancel <run-id>
 ```
 
-Claw сохраняет run state, события и evidence bundle. Worktree workflow фиксируется в локальной ветке `clawo/<runId>`; push, merge и deploy не выполняются автоматически.
+Claw сохраняет run state, события и evidence bundle. Worktree workflow фиксируется в локальной ветке clawo/<runId>. Push, merge, deploy и release автоматически не выполняются.
 
 ## Контекст и Skills
 
-Для независимости Judge в WorkflowSpec явно установлено `forum=false`: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои `inputs`; Adjudicator получает все четыре отчёта. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
+forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
 
-Claw 8.15.1 не загружает Skill-файлы по файловому пути из AgentNode. Поэтому пять Skills включены в `appendSystemPrompt` соответствующих узлов; Security Judge использует расширенную секцию безопасности внутри `independent-review`. Файлы в `platform/skills` остаются источником инструкций; при их изменении нужно синхронно обновить WorkflowSpec.
+Claw 8.15.1 не загружает Skill-файлы AgentNode по файловому пути. Поэтому:
+- Specification Agent и Planner получают тексты своих универсальных Skills;
+- Implementer и Test Engineer получают базовый Skill и доменные процедуры, выбирая только применимые к Project Context;
+- четыре Judge получают разные специализированные Skills;
+- Adjudicator получает отдельный Skill арбитража.
 
-## Схемы и версии Skills
+Всего 15 Skills: восемь универсальных и семь доменных. Канонические инструкции находятся в platform/skills; CI сверяет встроенные appendSystemPrompt с исходными файлами. При изменении Skill обновляй WorkflowSpec в том же изменении.
 
-WorkflowSpec содержит встроенные JSON Schema objects, а не файловые пути: Claw запускает его из целевого репозитория, где файлов `contracts/*.schema.json` может не быть. Канонические схемы остаются в `contracts/`; CI сравнивает встроенные копии с ними. Аналогично CI сравнивает `appendSystemPrompt` каждого узла с исходным Skill.
+## Схемы и повторы
 
-Лимит исправлений задан через `visits_lt(implementation, 3)`: Claw увеличивает счётчик до выполнения узла, поэтому первое выполнение считается посещением №1, а возврат после него и после второго выполнения дают ровно два цикла исправлений. `maxNodeVisits=4` — дополнительный per-node failsafe.
+WorkflowSpec содержит встроенные JSON Schema objects, а не файловые пути: Claw запускает его из целевого репозитория, где файлов contracts/*.schema.json может не быть. Канонические схемы находятся в contracts; CI сравнивает встроенные копии с ними.
+
+Лимит исправлений задан через visits_lt(implementation, 3): первое выполнение считается посещением №1; возврат после первого и второго выполнения дают ровно два цикла исправлений. maxNodeVisits=4 — дополнительный failsafe.
