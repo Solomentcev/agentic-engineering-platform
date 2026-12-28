@@ -93,7 +93,7 @@ jobs:
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 3)' "$file" >/dev/null
           for route in 0 1; do
             jq -e --argjson route "$route" '.nodes[] | select(.id == "decision_router") | any(.routes[$route].when.all[]; .type == "structured_eq" and .node == "specification" and .field == "human_approval_required" and .value == false)' "$file" >/dev/null
-            jq -e --argjson route "$route" '.nodes[] | select(.id == "decision_router") | any(.routes[$route].when.all[]; .type == "structured_eq" and .node == "specification" and .field == "blocking_questions" and .value == [])' "$file" >/dev/null
+            jq -e --argjson route "$route" '.nodes[] | select(.id == "decision_router") | any(.routes[$route].when.all[]; .type == "structured_eq" and .node == "specification" and .field == "specification_blocked" and .value == false)' "$file" >/dev/null
           done
           for pair in "specification:contracts/task-spec.schema.json" "planning:contracts/implementation-plan.schema.json" "adjudication:contracts/adjudication.schema.json"; do
             node="${pair%%:*}"; schema="${pair##*:}"
@@ -113,6 +113,7 @@ jobs:
           jq -e '.properties.checks.items.properties.category.enum == ["test","lint","build","sast","secret_scan","dependency_scan","policy","custom"]' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '(.required | index("quality_gates")) != null and .properties.quality_gates.items.required == ["check_id","category","required"]' contracts/task-spec.schema.json >/dev/null
           jq -e '(.required | index("blocking_questions")) != null and .properties.blocking_questions.type == "array"' contracts/task-spec.schema.json >/dev/null
+          jq -e '(.required | index("specification_blocked")) != null and .properties.specification_blocked.type == "boolean"' contracts/task-spec.schema.json >/dev/null
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.args.prefixItems[2].const] | all(. == "--pull=never")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.cwd.const] | all(. == ".")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-input.schema.json >/dev/null
