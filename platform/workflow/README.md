@@ -57,7 +57,7 @@ Claw сохраняет run state, события и evidence bundle. Worktree w
 
 Для независимости Judge в WorkflowSpec явно установлено `forum=false`: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои `inputs`; Adjudicator получает все четыре отчёта. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
 
-Claw 8.15.1 не загружает Skill-файлы по файловому пути из AgentNode. Поэтому тексты Skills включены в `appendSystemPrompt` соответствующих узлов. Файлы в `platform/skills` остаются источником инструкций; при их изменении нужно синхронно обновить WorkflowSpec.
+Claw 8.15.1 не загружает Skill-файлы по файловому пути из AgentNode. Поэтому пять Skills включены в `appendSystemPrompt` соответствующих узлов; Security Judge использует расширенную секцию безопасности внутри `independent-review`. Файлы в `platform/skills` остаются источником инструкций; при их изменении нужно синхронно обновить WorkflowSpec.
 
 ## Схемы и версии Skills
 
