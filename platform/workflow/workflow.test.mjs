@@ -137,7 +137,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   const ids = nodes.map((node) => node.id);
   for (const id of [
     "specification", "planning", "implementation", "test_engineering",
-    "verification_pre", "pre_verification_router", "judge_specification",
+    "verification_pre", "judge_specification",
     "judge_code", "judge_testing", "judge_security", "adjudication",
     "verification", "decision_router", "approval_gate", "exception_gate"
   ]) assert.ok(ids.includes(id), "missing workflow node " + id);
@@ -155,11 +155,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(judge.sandboxMode, "read-only");
   assert.equal(nodes.find((node) => node.id === "test_engineering").continueConversation, true);
 
-  const preRouter = nodes.find((node) => node.id === "pre_verification_router");
-  assert.equal(preRouter.routes[0].when.type, "node_succeeded");
-  assert.equal(preRouter.routes[0].to, "judge_specification");
-  assert.equal(preRouter.default, "exception_gate");
-
+  assert.equal(nodes.find((node) => node.id === "verification_pre").onFailure, "continue");
   const decisionRouter = nodes.find((node) => node.id === "decision_router");
   const conditions = decisionRouter.routes[0].when.all;
   assert.ok(conditions.some((condition) => condition.field === "judge_reports.3"));
@@ -167,7 +163,7 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(conditions.length, 19);
   const reviseConditions = decisionRouter.routes[1].when.all;
   assert.ok(reviseConditions.some((condition) => condition.type === "visits_lt" && condition.node === "implementation" && condition.n === 2));
-  assert.ok(reviseConditions.some((condition) => condition.type === "node_succeeded" && condition.node === "verification"));
+
   assert.ok(reviseConditions.some((condition) => condition.field === "decision" && condition.value === "revise"));
   assert.ok(reviseConditions.some((condition) => condition.field === "human_approval_required" && condition.value === false));
 });
