@@ -1,0 +1,33 @@
+name: Проверка платформы
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+      - name: Настроить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Проверить синтаксис исполняемых модулей
+        run: |
+          node --check platform/workflow/start.mjs
+          node --check platform/harness/run-check.mjs
+      - name: Проверить JSON-контракты
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; for (const f of fs.readdirSync("contracts").filter(x => x.endsWith(".json"))) { JSON.parse(fs.readFileSync("contracts/" + f, "utf8")); console.log("OK " + f); }'
+      - name: Проверить обязательные связи в workflow
+        run: |
+          grep -q 'kind: "verifier"' platform/workflow/start.mjs
+          grep -q 'judge_security' platform/workflow/start.mjs
+          grep -q 'sandboxMode: "workspace-write"' platform/workflow/start.mjs
+          grep -q 'network=none' platform/harness/run-check.mjs
