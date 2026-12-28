@@ -71,7 +71,7 @@ const nodes = state.nodes || {};
 if (nodes.approval_gate?.state !== "succeeded" || nodes.exception_gate?.state === "succeeded") {
   die("доставка запрещена: требуется успешный approval_gate, exception_gate не должен быть принят");
 }
-if (nodes.adjudication?.structured?.decision !== "accept") die("доставка запрещена: Adjudicator не принял результат");
+if (nodes.adjudication?.structured?.decision !== "accept" || nodes.adjudication?.structured?.human_approval_required !== false) die("доставка запрещена: Adjudicator не принял результат или потребовал human review");
 if (nodes.verification_pre?.state !== "succeeded" || nodes.pre_verification_router?.state !== "succeeded" || nodes.verification?.state !== "succeeded") die("предварительный verifier gate и оба verifier должны завершиться успешно");
 if (!state.runContractVerdict?.passed || state.runContractVerdict.node !== "verification") die("финальный run contract verdict отсутствует или не пройден");
 if (!state.contractHashes?.run) die("отсутствует fingerprint caller-owned contract");
