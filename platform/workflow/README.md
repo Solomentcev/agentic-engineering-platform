@@ -51,16 +51,35 @@
 
 ```json
 {
-  "id": "CHECK-001",
-  "required": true,
-  "spec": {
-    "type": "command",
-    "cmd": "mvn",
-    "args": ["-B", "test"],
-    "cwd": ".",
-    "timeoutMs": 900000,
-    "expectExit": 0
-  }
+  "contract_id": "CONTRACT-001",
+  "task_id": "TASK-001",
+  "repository": {
+    "url": "https://github.com/owner/repository",
+    "revision": "40-character-git-commit-sha"
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "description": "Сборка и тесты проходят",
+      "verification": "automated",
+      "verification_details": "Проверка CHECK-001"
+    }
+  ],
+  "checks": [
+    {
+      "id": "CHECK-001",
+      "criterion_ids": ["AC-001"],
+      "required": true,
+      "spec": {
+        "type": "command",
+        "cmd": "mvn",
+        "args": ["-B", "test"],
+        "cwd": ".",
+        "timeoutMs": 900000,
+        "expectExit": 0
+      }
+    }
+  ]
 }
 ```
 
