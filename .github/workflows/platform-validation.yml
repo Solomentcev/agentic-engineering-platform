@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,3 +32,12 @@ jobs:
           grep -q 'judge_security' platform/workflow/start.mjs
           grep -q 'sandboxMode: "workspace-write"' platform/workflow/start.mjs
           grep -q 'network=none' platform/harness/run-check.mjs
+      - name: Проверить наличие Skill-файлов
+        run: |
+          test -f platform/skills/requirements-engineering.md
+          test -f platform/skills/repository-analysis-and-planning.md
+          test -f platform/skills/implementation-and-testing.md
+          test -f platform/skills/independent-review.md
+          test -f platform/skills/security-review.md
+          test -f platform/skills/adjudication.md
+          grep -q 'verification_pre' platform/workflow/start.mjs
