@@ -58,3 +58,7 @@ Claw сохраняет run state, события и evidence bundle. Worktree w
 Для независимости Judge в WorkflowSpec явно установлено `forum=false`: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои `inputs`; Adjudicator получает все четыре отчёта. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
 
 Claw 8.15.1 не загружает Skill-файлы по файловому пути из AgentNode. Поэтому тексты Skills включены в `appendSystemPrompt` соответствующих узлов. Файлы в `platform/skills` остаются источником инструкций; при их изменении нужно синхронно обновить WorkflowSpec.
+
+## Схемы и версии Skills
+
+WorkflowSpec содержит встроенные JSON Schema objects, а не файловые пути: Claw запускает его из целевого репозитория, где файлов `contracts/*.schema.json` может не быть. Канонические схемы остаются в `contracts/`; CI сравнивает встроенные копии с ними. Аналогично CI сравнивает `appendSystemPrompt` каждого узла с исходным Skill.
