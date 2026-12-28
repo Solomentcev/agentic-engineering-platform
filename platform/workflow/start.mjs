@@ -51,6 +51,7 @@ function buildClawContract(contract, image) {
   const checks = contract.checks.map((entry, index) => {
     if (!entry || typeof entry.id !== "string" || !entry.spec) die("checks[" + index + "] должен содержать id и spec");
     const spec = { ...entry.spec };
+    if (spec.args !== undefined && (!Array.isArray(spec.args) || spec.args.some((arg) => typeof arg !== "string"))) die("checks[" + index + "].args должен быть массивом строк");
     if (spec.type === "command" || spec.type === "metric") {
       if (typeof spec.cmd !== "string" || !spec.cmd.trim()) die("checks[" + index + "]: cmd обязателен");
       if (spec.canary === true) die("canary запрещён: Claw запускает его вне контейнера");
@@ -82,12 +83,13 @@ const input = readJson(path.resolve(inputFile));
 const task = input.task;
 const repository = input.repository;
 const execution = input.execution;
-if (!task?.task_id || !task?.title || !task?.description) die("task: нужны task_id, title, description");
+if (typeof task?.task_id !== "string" || typeof task?.title !== "string" || typeof task?.description !== "string") die("task: нужны строковые task_id, title, description");
 if (!Array.isArray(task.scope?.in_scope) || task.scope.in_scope.length === 0 || !Array.isArray(task.scope?.out_of_scope)) die("task.scope должен содержать in_scope (непустой) и out_of_scope");
 if (!repository?.path || !path.isAbsolute(repository.path) || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
   die("repository: нужны path, url и точный 40-символьный revision");
 }
-if (!execution?.image) die("execution.image обязателен");
+if (typeof execution?.image !== "string" || !execution.image.trim()) die("execution.image обязателен");
+if (task.risk_level && !["low", "medium", "high", "critical"].includes(task.risk_level)) die("task.risk_level должен быть low|medium|high|critical");
 const repoPath = path.resolve(repository.path);
 if (!fs.statSync(repoPath).isDirectory()) die("repository.path не является каталогом");
 let head, remote;
@@ -223,8 +225,8 @@ const spec = { name: "agentic-engineering-platform", cwd: repoPath, isolation: "
 const runtimeContract = buildClawContract(contract, execution.image);
 const apiBase = (process.env.CLAWO_API_URL || "http://127.0.0.1:18796").replace(/\/$/, "");
 let apiUrl;
-try { apiUrl = new URL(apiBase); } catch { die("CLA WO_API_URL имеет неверный URL"); }
-if (apiUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(apiUrl.hostname) || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) die("Claw API разрешён только на loopback HTTP; удалённая передача токена запрещена");
+try { apiUrl = new URL(apiBase); } catch { die("CLAWO_API_URL имеет неверный URL"); }
+if (apiUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(apiUrl.hostname) || apiUrl.pathname !== "/" || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) die("Claw API разрешён только на loopback HTTP; удалённая передача токена запрещена");
 const token = process.env.OPENCLAW_SERVER_TOKEN || (() => {
   try { return fs.readFileSync(path.join(os.homedir(), ".openclaw", "server-token"), "utf8").trim(); }
   catch { return ""; }
