@@ -6,7 +6,7 @@
 **Целевая версия среды выполнения:** Claw Orchestrator 8.15.1  
 **Связанные документы:** `PROJECT_CHARTER.md`, `REQUIREMENTS.md`, `ARCHITECTURE_BASELINE.md`, схемы в каталоге `contracts/`.
 
-Документ описывает исполняемый workflow, launcher и harness, добавленные в репозиторий. Это не утверждение об успешном локальном запуске: Claw runtime, движки и rootless Podman ещё не проверены на машине оператора. Запуск на недоверенном коде запрещён, пока не выполнены блокирующие условия раздела 10.
+Документ описывает декларативный WorkflowSpec Claw, JSON-контракты, роли и Skills. Собственный launcher/orchestrator отсутствует. Это не утверждение об успешном локальном запуске: Claw runtime, движки и изоляция verifier ещё не проверены на машине оператора. Запуск на недоверенном коде запрещён, пока не выполнены блокирующие условия раздела 10.
 
 ## 1. Назначение и границы первой версии
 
@@ -149,7 +149,7 @@
 
 Предварительный узел verification_pre расположен после реализации и Test Engineer. Узел использует onFailure=continue: даже при refuted verifier сохраняет evidence и передаёт управление четырём Judge, чтобы они могли оценить причины и подготовить исправление. Если verifier не создал evidence, Adjudicator обязан выставить human_approval_required=true; автоматический revise в таком случае запрещён. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
 
-Command и metric checks запускаются через platform/harness/run-check.mjs внутри rootless Podman: network=none, read-only rootfs, без host secrets и без доступа к container socket; writable mount только для текущего worktree. File и diff_policy выполняются как read-only проверки Claw. HTTP и screenshot checks в текущем launcher запрещены. tamperChecks/canary отключён, поскольку Claw запускает canary вне контейнера; автоматический fixer отключён.
+Claw штатно исполняет command, metric, file, diff_policy, HTTP и screenshot checks. Важно: command/metric checks выполняются вне sandbox агента. Для недоверенного кода команда контракта должна вызывать отдельную изолированную среду (rootless Podman/VM) с network=none, read-only rootfs, без host secrets и container socket; writable mount ограничивается worktree. Пока этот профиль не проверен, действует No-Go. tamperChecks/canary нельзя считать изолированным: Claw выполняет canary вне контейнера. Автоматический fixer отключён.
 
 ### 4.5. Четыре независимых Judge
 
@@ -174,7 +174,7 @@ Adjudicator сопоставляет четыре Judge report и результ
 
 Router направляет запуск в approval_gate только если structured decision арбитра равен accept, human_approval_required=false, все четыре Judge вернули pass с ожидаемыми role/report ID, а verification сформировал финальный verified. При decision=revise, verdict Security Judge=pass, human_approval_required=false, валидных четырёх Judge и visits_lt(implementation, 2) Router возвращает задачу Implementer; далее Test Engineer, verifier, Judges и Adjudicator повторяются. Implementer и Test Engineer продолжают свои сессии и получают предыдущие отчёты. После двух циклов, при human_review/reject, провале Security Judge или неполных отчётах запуск направляется в exception_gate. Одобрение exception_gate не разрешает доставку.
 
-Оба human_gate являются терминальными узлами текущего workflow. Claw сохраняет состояние, отчёты, evidence и локальную ветку запуска. После успешного approval отдельный export-release.mjs может сформировать локальный git bundle и manifest; скрипт повторно проверяет verified, accept и human approval. Автоматические push, merge, deploy и release не выполняются.
+Human gates останавливают процесс до явного ответа. Claw сохраняет состояние, события, отчёты, evidence и локальную ветку запуска. При isolation=worktree результат фиксируется в ветке clawo/<runId>. Отдельный exporter не нужен. Автоматические push, merge, deploy и release не выполняются.
 
 ## 5. Отображение процесса на Claw Orchestrator
 
@@ -192,7 +192,7 @@ Router направляет запуск в approval_gate только если 
 
 ### 5.1. Настройка полномочий
 
-Launcher задаёт полномочия явно. Для read-only узлов используется OpenCode read-only режим; для записывающих узлов — движок, поддерживающий OS sandbox workspace-write (по умолчанию Codex). Подмена OS sandbox Git worktree или prompt-инструкцией запрещена.
+Декларативный WorkflowSpec задаёт полномочия явно. Для read-only узлов используется OpenCode с read-only sandbox; для записывающих узлов — движок с подтверждённым OS sandbox workspace-write (предпочтительно Codex). Git worktree не заменяет OS sandbox.
 
 | Роль | Требуемый доступ |
 |---|---|
@@ -208,15 +208,15 @@ Launcher задаёт полномочия явно. Для read-only узлов
 
 Используются:
 - task-spec.schema.json — Specification Agent;
-- acceptance-contract.schema.json — caller-owned contract проекта; launcher адаптирует его к формату Claw 8.15.1;
+- acceptance-contract.schema.json — caller-owned contract, передаваемый напрямую в Claw 8.15.1 в нативном формате;
 - implementation-plan.schema.json — Planner;
 - judge-report.schema.json — все четыре Judge;
 - adjudication.schema.json — Adjudicator, включая обязательные четыре judge_roles и report IDs;
 - evidence.schema.json — записи свидетельств Claw.
 
-Skill-файлы находятся в platform/skills и загружаются launcher непосредственно в prompts соответствующих ролей. Каталог содержит девять ролей и шесть объединённых Skills; роли не дублируют инструкции друг друга.
+Skill-файлы находятся в platform/skills; содержимое соответствующих инструкций включено в prompts декларативного WorkflowSpec. Каталог содержит девять ролей и шесть объединённых Skills.
 
-JSON Schema проверяет структуру результата отдельного узла. Междокументные связи проверяются launcher до запуска для входного контракта (task_id, repository revision, уникальность и покрытие AC проверками); Judge и Adjudicator обязаны отмечать несогласованность остальных артефактов.
+JSON Schema проверяет структуру входов и результатов. Связи задачи, ревизии, AC и checks фиксируются в caller-owned contract; междокументные противоречия обязаны выявлять Judge и Adjudicator. Отдельный программный валидатор не создаётся.
 
 ### 5.3. Повторы и восстановление
 
@@ -272,7 +272,7 @@ JSON Schema проверяет структуру результата отде�
 Реализация принимается только после воспроизводимой демонстрации всех условий:
 
 1. Задача, точный SHA, origin и acceptance contract зафиксированы до запуска; рабочая копия чистая.
-2. Launcher проверяет task_id, repository revision, уникальность AC/check IDs и покрытие каждого AC хотя бы одной проверкой.
+2. Caller передаёт точный repository SHA и acceptance contract до запуска; контракт содержит уникальные AC/check IDs и покрывает каждый автоматизируемый критерий.
 3. Спецификация и план проходят соответствующие JSON Schema; план содержит одну ограниченную задачу.
 4. Implementer и Test Engineer работают в подтверждённом OS sandbox workspace-write.
 5. Command/metric checks выполняются в rootless Podman без сети, host secrets и container socket; file/diff checks остаются read-only.
@@ -284,7 +284,7 @@ JSON Schema проверяет структуру результата отде�
 11. Отклонение человеком исключает доставку; approval фиксируется Claw.
 12. Run сохраняет SHA, контракт, результаты проверок, отчёты, арбитраж, модель/движок и решения человека.
 13. Поведение resume/retry проверено; неконтролируемые повторные побочные эффекты исключены.
-14. После human approval delivery exporter формирует локальный git bundle, run-state, evidence и manifest с SHA-256; экспорт невозможен для непроверенного или неодобренного запуска.
+14. После human approval Claw сохраняет результат в локальной ветке worktree; дальнейшая интеграция выполняется человеком после повторной проверки diff и evidence.
 15. При decision=revise, security verdict=pass и human_approval_required=false Router возвращает задачу Implementer/Test Engineer; допускается не более двух циклов, после чего запуск уходит в exception_gate.
 16. Результат не считается интегрированным: push/merge/deploy остаются отдельным человечески контролируемым этапом.
 
@@ -300,7 +300,7 @@ JSON Schema проверяет структуру результата отде�
 - расширение списка поддерживаемых репозиториев и языков;
 - сетевые проверки HTTP/screenshot с отдельной контролируемой сетевой политикой.
 
-Claw ledger и platform/evaluation/report.mjs уже дают cycle time, verified/refuted rate, cost per verified и review latency. Defect escape rate, rollback rate и maintenance effort/cost дополняются человеком после выпуска через release-outcome.jsonl. Автоматическая интеграция этих сведений с трекером дефектов/релизов и статистическое сравнение benchmark-серий остаются следующими этапами.
+Claw ledger предоставляет runtime-метрики: длительность, outcome, движки, модели, затраты, попытки и evidence. Defect escape rate, rollback rate и maintenance effort/cost фиксируются после выпуска в JSON по release-outcome.schema.json. Отдельный runtime-сборщик не дублирует возможности Claw.
 
 ## 10. Блокирующий перечень допуска по безопасности
 
@@ -322,20 +322,20 @@ Claw ledger и platform/evaluation/report.mjs уже дают cycle time, verifi
 ## 11. Последовательность реализации и фактический статус
 
 1. Схемы acceptance contract, Judge report и adjudication приведены к реальному формату workflow; остальные схемы ещё требуют проверки на исполняемом Claw.
-2. Формат входного task-input.json, проверка Git HEAD/origin/clean tree и передача caller-owned contract реализованы в platform/workflow/start.mjs.
-3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates реализован в launcher; локальный Claw 8.15.1 его ещё не исполнял.
-4. Rootless Podman runner добавлен в platform/harness/run-check.mjs; его фактическая изоляция на машине оператора ещё не подтверждена.
+2. Задача и caller-owned contract передаются через штатный Claw MCP workflow_start; отдельный программный launcher отсутствует.
+3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates хранится в platform/workflow/workflow.json; фактический запуск на локальном Claw ещё не подтверждён.
+4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду; её профиль и изоляция на машине оператора ещё не подтверждены.
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
-6. Шесть Skills добавлены в platform/skills и загружаются launcher в соответствующие prompts.
+6. Шесть Skills добавлены в platform/skills и связаны с ролями в декларативном WorkflowSpec и каталоге.
 7. Benchmark запускается только после закрытия всех No-Go пунктов раздела 10.
-8. CI проверяет синтаксис launcher/harness/evaluation модулей, JSON-парсинг всех восьми схем и наличие связанных Skills; CI-прогон `2de8406` успешно скомпилировал все восемь JSON Schema через AJV и выполнил восемь тестов: шесть evaluation unit tests, один delivery integration test и один workflow integration test. Локальный Claw/Podman runtime и security isolation этим не подтверждены. Integration tests Claw/Podman и security tests изоляции ещё предстоит выполнить.
-9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Delivery exporter сохраняет bundle и manifest одобренного результата. Ошибки, версии движков, моделей, схем, Skills, контракта и свидетельства должны сохраняться для каждого запуска.
+8. CI проверяет JSON-файлы, компиляцию JSON Schema, структуру WorkflowSpec и наличие Skills. CI не подтверждает запуск Claw, доступность движков или безопасность sandbox; эти проверки требуют локального воспроизводимого прогона.
+9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Claw сохраняет локальную ветку, состояние и evidence; ошибки, версии движков, моделей, схем, Skills и контракта должны сохраняться для каждого запуска.
 
 ## 11.1. Формат свидетельств и ссылки между артефактами
 
 Claw evidence bundle сохраняет собственные evidence_id формата ev-... и связывает их с запуском и проверяемой ревизией. Judge report может ссылаться на доступные ev-ID, точные file:line и реальные артефакты. Агентам запрещено выдумывать ev-ID. Adjudicator ссылается на фактически переданные Judge report IDs и verifier evidence.
 
-Перед принятием результата launcher и Claw должны подтвердить, что отчёты относятся к одной задаче и ревизии. Строка-ссылка сама по себе не доказывает существование артефакта; недоступные или несогласованные свидетельства требуют human_review/exception.
+Перед принятием результата Judge и Adjudicator должны подтвердить, что отчёты относятся к одной задаче и ревизии. Строка-ссылка сама по себе не доказывает существование артефакта; недоступные или несогласованные свидетельства требуют human_review/exception.
 
 ## 12. Основание для привязки к версии среды исполнения
 
