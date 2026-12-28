@@ -49,10 +49,10 @@ function createFixture(temp) {
 }
 function stateFixture(repo, baseSha, commit) {
   const judgeNodes = {
-    judge_specification: { state: "succeeded", structured: { judge_role: "specification", verdict: "pass", report_id: "judge-spec-1" } },
-    judge_code: { state: "succeeded", structured: { judge_role: "architecture_code", verdict: "pass", report_id: "judge-code-1" } },
-    judge_testing: { state: "succeeded", structured: { judge_role: "testing", verdict: "pass", report_id: "judge-test-1" } },
-    judge_security: { state: "succeeded", structured: { judge_role: "security", verdict: "pass", report_id: "judge-security-1" } }
+    judge_specification: { state: "succeeded", structured: { judge_role: "specification", verdict: "pass", report_id: "judge-specification-TASK-001" } },
+    judge_code: { state: "succeeded", structured: { judge_role: "architecture_code", verdict: "pass", report_id: "judge-architecture-code-TASK-001" } },
+    judge_testing: { state: "succeeded", structured: { judge_role: "testing", verdict: "pass", report_id: "judge-testing-TASK-001" } },
+    judge_security: { state: "succeeded", structured: { judge_role: "security", verdict: "pass", report_id: "judge-security-TASK-001" } }
   };
   return {
     ok: true,
@@ -73,7 +73,7 @@ function stateFixture(repo, baseSha, commit) {
       verification_pre: { state: "succeeded", evidenceId: "ev-pre" },
       pre_verification_router: { state: "succeeded" },
       ...judgeNodes,
-      adjudication: { state: "succeeded", structured: { decision: "accept", judge_roles: ROLES, judge_reports: ["judge-spec-1", "judge-code-1", "judge-test-1", "judge-security-1"] } },
+      adjudication: { state: "succeeded", structured: { decision: "accept", judge_roles: ROLES, judge_reports: ["judge-specification-TASK-001", "judge-architecture-code-TASK-001", "judge-testing-TASK-001", "judge-security-TASK-001"] } },
       verification: { state: "succeeded", evidenceId: "ev-final" },
       approval_gate: { state: "succeeded" },
       exception_gate: { state: "skipped" }
