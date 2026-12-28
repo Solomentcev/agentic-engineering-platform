@@ -40,7 +40,7 @@ Workflow описан декларативно в workflow.json и исполн�
 - для command/metric — запуск только через rootless Podman/VM, network=none, read-only rootfs, drop ALL capabilities, no-new-privileges, ограничения ресурсов, единственный writable mount ./:/workspace:rw и immutable image digest;
 - protectTests=true, tamperChecks=true, checkEnv=minimal, fixOnFailureRounds=0.
 
-Команда проверки передаётся как argv, не как shell string. Если необходим shell, он явно указывается внутри args (например, sh -lc); команда должна быть конкретной для целевого репозитория.
+Команда проверки передаётся как argv, не как shell string. Поле checks[].spec.cwd, если задано, может быть только точкой (корнем worktree); для запуска из подкаталога используй явный относительный переход внутри контейнера. Если необходим shell, он явно указывается внутри args (например, sh -lc); команда должна быть конкретной для целевого репозитория.
 
 Начальный task_intake — human gate. После старта:
 1. Передай JSON постановки через workflow_steer({ runId, text }) или clawo workflow steer.
