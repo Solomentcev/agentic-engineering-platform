@@ -4,21 +4,22 @@
 
 ## Сверка входов
 
-1. Получи спецификацию, caller-owned acceptance contract, verification_pre и четыре Judge report.
+1. Получи спецификацию, caller-owned acceptance contract copy, verification_pre и четыре Judge report.
 2. Проверь одинаковые task_id и evaluated_revision во всех артефактах; revision должна совпадать с проверяемым diff.
 3. Проверь состав Judge: ровно specification, architecture_code, testing, security. Для каждого отчёта проверь report_id, роль, схему и наличие оценки каждого AC.
 4. Сверь evidence_refs с реальными evidence verifier. Несуществующая ссылка или ссылка на другую ревизию не подтверждает вывод.
-5. Построй матрицу: AC → CHECK result → Specification Judge → Architecture & Code Judge → Testing Judge → Security Judge.
+5. Построй матрицу: AC → CHECK result → quality_gate category → Specification Judge → Architecture & Code Judge → Testing Judge → Security Judge. Проверь каждый required quality_gate по CHECK-ID и evidence на той же ревизии.
 
 ## Решение
 
-- Любой failed обязательный CHECK запрещает accept.
+- Любой failed обязательный CHECK или отсутствующий required quality_gate запрещает accept.
+- Для изменений поведения required test gate должен быть verified; для исходного кода — применимые lint/SAST/secret_scan; для dependency manifests/lockfiles — dependency_scan; для build/CI — build/policy.
 - Отсутствующий/невалидный отчёт, несовпадение task/revision или недостаток evidence → human_review.
 - Любой critical/high security или correctness finding → human_review, не автоматический revise.
 - Провал Security Judge, существенное расхождение Judge или human_approval_required=true в спецификации → human_review.
-- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, при достаточных evidence и без обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
+- revise разрешён только при четырёх валидных отчётах, security=pass, без high/critical, все применимые required gates подтверждены и нет обязательного human approval. В required_actions укажи точные finding IDs и ожидаемый результат исправления.
 - reject — результат выходит за scope или риск нельзя устранить допустимой правкой.
-- accept — каждый обязательный CHECK verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.
+- accept — каждый обязательный CHECK и quality_gate verified, все четыре Judge pass по каждому применимому AC, нет блокирующих findings/разногласий, evidence относится к одной ревизии и human approval не требуется.
 - human_review требует непустой human_approval_reason. Решение человека не превращает failed check в verified и не разрешает доставку автоматически.
 
 ## Выход
