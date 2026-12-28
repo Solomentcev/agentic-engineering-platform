@@ -57,9 +57,9 @@ jobs:
           jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write" and (.appendSystemPrompt | contains("# Skill: реализация и инженерия тестирования")))] | length == 2' "$file" >/dev/null
           for pair in "specification:requirements-engineering" "planning:repository-analysis-and-planning" "implementation:implementation-and-testing" "test_engineering:implementation-and-testing" "judge_specification:independent-review" "judge_code:independent-review" "judge_testing:independent-review" "adjudication:adjudication"; do
             node="${pair%%:*}"; skill="${pair##*:}"
-            jq -r --arg id "$node" '.nodes[] | select(.id == $id) | .appendSystemPrompt' "$file" | cmp -s - "platform/skills/$skill.md"
+            jq -j --arg id "$node" '.nodes[] | select(.id == $id) | .appendSystemPrompt' "$file" | cmp -s - "platform/skills/$skill.md"
           done
-          jq -r '.nodes[] | select(.id == "judge_security") | .appendSystemPrompt' "$file" | cmp -s - <(cat platform/skills/independent-review.md; printf '\\n\\n'; cat platform/skills/security-review.md)
+          jq -j '.nodes[] | select(.id == "judge_security") | .appendSystemPrompt' "$file" | cmp -s - <(cat platform/skills/independent-review.md; printf '\\n\\n'; cat platform/skills/security-review.md)
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
           for pair in "specification:contracts/task-spec.schema.json" "planning:contracts/implementation-plan.schema.json" "adjudication:contracts/adjudication.schema.json"; do
             node="${pair%%:*}"; schema="${pair##*:}"
