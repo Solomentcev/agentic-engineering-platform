@@ -16,6 +16,12 @@ opencode
 
 Если сервер не подключился, проверь `command -v clawo-mcp` и `clawo --version`. Не добавляй сервер в глобальную конфигурацию как обходной путь.
 
+## Первичная настройка Claw и Dashboard
+
+Из корня репозитория выполни `bash operator/configure-claw.sh`. Скрипт проверяет Claw 8.15.1 и OpenCode, сохраняет резервную копию существующей конфигурации и меняет только `defaults.engine=opencode`. Выбор модели и авторизация OpenCode не меняются. Если HTTP-сервер Claw не запущен, скрипт покажет команду запуска.
+
+Вкладки, мониторинг Runs, безопасный доступ и ограничения Dashboard описаны в [DASHBOARD_GUIDE.md](DASHBOARD_GUIDE.md).
+
 ## Работа
 
 Передай оператору задачу, целевой checkout, точный commit SHA, scope и критерии приёмки. Он должен прочитать `../OPERATOR_GUIDE.md`, `../platform/workflow/workflow.json`, `../platform/workflow/run-options.json` и шаблоны, после чего запросить явное подтверждение стартового gate.
