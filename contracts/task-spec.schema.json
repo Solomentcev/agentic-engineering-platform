@@ -12,6 +12,7 @@
     "repository",
     "scope",
     "constraints",
+    "acceptance_contract_id",
     "acceptance_criteria",
     "risk_level"
   ],
@@ -137,6 +138,10 @@
     "created_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "acceptance_contract_id": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }
