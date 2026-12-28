@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Получить исходный код
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Настроить Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: Проверить синтаксис исполняемых модулей
@@ -49,13 +49,15 @@ jobs:
           grep -q 'pre_verification_router' platform/workflow/start.mjs
           grep -q 'judge_roles.3' platform/workflow/start.mjs
           grep -q 'judge_reports.3' platform/workflow/start.mjs
+          grep -q 'role.replace(/_/g, "-")' platform/workflow/start.mjs
+          grep -q 'maxBudgetUsd' platform/workflow/start.mjs
       - name: Проверить оценку результатов
         run: |
           test -f contracts/release-outcome.schema.json
           test -f platform/evaluation/README.md
           grep -q 'review_latency_median_minutes' platform/evaluation/report.mjs
           grep -q 'defect_escape_rate' platform/evaluation/report.mjs
-      - name: Выполнить unit tests платформы
+      - name: Выполнить тесты платформы
         run: node --test platform/evaluation/evaluation.test.mjs platform/delivery/delivery.test.mjs
       - name: Проверить экспорт релизного bundle
         run: |
