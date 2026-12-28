@@ -26,12 +26,12 @@
 | `AGENT_SKILL_CATALOG.md` | Связь ролей, полномочий и Skills |
 | `WORKFLOW_MVP_SPEC.md` | Требования и критерии приёмки |
 | `OPERATOR_GUIDE.md` | Запуск, контроль, восстановление и доставка для оператора |
-| `operator/` | Изолированная OpenCode-консоль управления Claw MCP |
+| `operator/` | Изолированная OpenCode-консоль управления Claw MCP, скрипт первичной настройки и руководство Dashboard |
 | `.github/workflows/` | Проверка JSON и схем |
 
 ## Использование
 
-Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: в объект `spec` добавляются `cwd` целевого checkout и `contract` вызывающей стороны. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md).
+Требуется Claw Orchestrator 8.15.1 и подключённый движок для read-only и write ролей. Вызов выполняется штатным инструментом Claw MCP `workflow_start`: в объект `spec` добавляются `cwd` целевого checkout и `contract` вызывающей стороны. Инструкция и порядок запуска — в [platform/workflow/README.md](platform/workflow/README.md). Настройка default engine — `bash operator/configure-claw.sh`; эксплуатация Dashboard — [operator/DASHBOARD_GUIDE.md](operator/DASHBOARD_GUIDE.md).
 
 Claw создаёт отдельную ветку `clawo/<runId>` при `isolation: "worktree"`, сохраняет состояние и evidence. После human approval интеграция изменений остаётся отдельным действием человека. Платформа не выполняет push, merge или deploy.
 
