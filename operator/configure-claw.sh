@@ -14,8 +14,8 @@ for command_name in clawo opencode jq; do
   command -v "$command_name" >/dev/null 2>&1 || fail "Не найдена команда: $command_name"
 done
 
-version="$(clawo --version | tail -n 1 | tr -d '[:space:]')"
-[[ "$version" == "$EXPECTED_CLAWO_VERSION" ]] || fail "Ожидается Claw $EXPECTED_CLAWO_VERSION, обнаружена версия: $version"
+version_output="$(clawo --version)"
+grep -Fq "$EXPECTED_CLAWO_VERSION" <<< "$version_output" || fail "Ожидается Claw $EXPECTED_CLAWO_VERSION, обнаружено: $version_output"
 
 printf '%s\n' "=== Проверка OpenCode ==="
 opencode --version
