@@ -25,6 +25,7 @@ jobs:
           node --check platform/harness/run-check.mjs
           node --check platform/evaluation/record-release.mjs
           node --check platform/evaluation/report.mjs
+          node --check platform/evaluation/evaluation.test.mjs
       - name: Проверить JSON-контракты
         run: |
           node --input-type=module -e 'import fs from "node:fs"; for (const f of fs.readdirSync("contracts").filter(x => x.endsWith(".json"))) { JSON.parse(fs.readFileSync("contracts/" + f, "utf8")); console.log("OK " + f); }'
@@ -49,3 +50,5 @@ jobs:
           test -f platform/evaluation/README.md
           grep -q 'review_latency_median_minutes' platform/evaluation/report.mjs
           grep -q 'defect_escape_rate' platform/evaluation/report.mjs
+      - name: Выполнить unit tests платформы
+        run: node --test platform/evaluation/evaluation.test.mjs
