@@ -23,7 +23,12 @@ jobs:
           while IFS= read -r file; do
             jq -e . "$file" >/dev/null
             echo "OK $file"
-          done < <(find contracts platform -type f -name '*.json' -print)
+          done < <(find contracts platform benchmarks -type f -name '*.json' -print)
+      - name: Проверить benchmark manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e '.benchmark == "SWE-bench Lite" and .instance_id == "django__django-11179" and (.base_commit | test("^[0-9a-f]{40}$")) and .gold_patch_included == false and .test_patch_included == false' benchmarks/swe-bench-lite/django__django-11179/task.json >/dev/null
       - name: Проверить компиляцию JSON Schema
         shell: bash
         run: |
