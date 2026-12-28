@@ -42,7 +42,8 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 400
           },
           "role": {
             "enum": [
@@ -56,13 +57,15 @@
             "items": {
               "type": "string"
             },
-            "uniqueItems": true
+            "uniqueItems": true,
+            "maxItems": 8
           },
           "affected_paths": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 10
           },
           "acceptance_criteria": {
             "type": "array",
@@ -70,7 +73,8 @@
               "type": "string",
               "pattern": "^AC-[0-9]{3,}$"
             },
-            "minItems": 1
+            "minItems": 1,
+            "maxItems": 8
           },
           "risk_level": {
             "enum": [
@@ -81,13 +85,16 @@
             ]
           }
         }
-      }
+      },
+      "maxItems": 10
     },
     "risks": {
       "type": "array",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "maxLength": 250
+      },
+      "maxItems": 8
     },
     "execution_order": {
       "type": "array",
@@ -96,7 +103,8 @@
       "items": {
         "type": "string",
         "pattern": "^PLAN-[0-9]{3,}$"
-      }
+      },
+      "maxItems": 10
     }
   }
 }
