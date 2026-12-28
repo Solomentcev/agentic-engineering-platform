@@ -343,7 +343,7 @@ Claw ledger и platform/evaluation/report.mjs уже дают cycle time, verifi
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
 6. Шесть Skills добавлены в platform/skills и загружаются launcher в соответствующие prompts.
 7. Benchmark запускается только после закрытия всех No-Go пунктов раздела 10.
-8. CI проверяет синтаксис launcher/harness/evaluation модулей, JSON-парсинг всех восьми схем и наличие связанных Skills; шесть unit tests evaluation, один delivery integration test и один workflow integration test добавлены; последний подтверждённый CI-прогон проверял предыдущую ревизию, текущая ревизия ожидает CI. Integration tests Claw/Podman и security tests изоляции ещё предстоит выполнить.
+8. CI проверяет синтаксис launcher/harness/evaluation модулей, JSON-парсинг всех восьми схем и наличие связанных Skills; CI-прогон `2de8406` успешно скомпилировал все восемь JSON Schema через AJV и выполнил восемь тестов: шесть evaluation unit tests, один delivery integration test и один workflow integration test. Локальный Claw/Podman runtime и security isolation этим не подтверждены. Integration tests Claw/Podman и security tests изоляции ещё предстоит выполнить.
 9. Claw run ledger используется для времени, стоимости, модели/движка и runtime outcome; release outcome record дополняет post-release defects, rollback и maintenance cost. Delivery exporter сохраняет bundle и manifest одобренного результата. Ошибки, версии движков, моделей, схем, Skills, контракта и свидетельства должны сохраняться для каждого запуска.
 
 ## 11.1. Формат свидетельств и ссылки между артефактами
