@@ -23,6 +23,6 @@
 
 ## Выход
 
-Верни только JSON по `contracts/adjudication.schema.json`: decision, judge_reports, judge_roles, rationale, agreements, disagreements, blocking_findings, required_actions, evidence_refs, human_approval_required и при необходимости human_approval_reason.
+Верни только JSON по JSON Schema, встроенной в узел adjudication: decision, judge_reports, judge_roles, rationale, agreements, disagreements, blocking_findings, required_actions, evidence_refs, human_approval_required и при необходимости human_approval_reason.
 
 Каждое решение ссылается на CHECK-ID, AC-ID, finding ID, report ID или evidence ID. «В целом хорошо» и «большинство согласно» недопустимы.
