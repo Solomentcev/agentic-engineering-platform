@@ -4,7 +4,7 @@
 
 `start.mjs` формирует `WorkflowSpec` Claw Orchestrator 8.15.1 и отправляет его в локальный `/workflow/new`. Оркестрация, состояние, узлы, маршрутизация, журналирование и восстановление остаются в Claw; отдельный оркестратор не создаётся.
 
-Последовательность: Specification Agent → Repository Analyst & Planner → Implementer → Test Engineer → предварительный Verifier → четыре независимых Judge (Specification, Architecture & Code, Testing, Security) → Adjudicator → финальный Verifier → Router → Human Gate.
+Последовательность: Specification Agent → Repository Analyst & Planner → Implementer → Test Engineer → предварительный Verifier → Router-гейт (только verified) → четыре независимых Judge (Specification, Architecture & Code, Testing, Security) → Adjudicator → финальный Verifier → Router → Human Gate.
 
 Записывающие роли используют движок с подтверждённым OS sandbox `workspace-write` (по умолчанию Codex). Read-only роли используют OpenCode в read-only режиме. Идентификаторы моделей не фиксируются: используются настройки установленных движков.
 
