@@ -6,6 +6,7 @@
 
 - Workflow Claw 8.15.1 и роли добавлены в репозиторий.
 - Полный состав: Specification Agent, Repository Analyst & Planner, Implementer, Test Engineer, четыре Judge и Adjudicator.
+- Исправимые замечания возвращаются Implementer и Test Engineer; workflow допускает максимум два цикла исправлений, затем переводит запуск в exception gate.
 - Caller-owned acceptance contract проверяется до Judge и повторно после арбитража.
 - Командные проверки запускаются через rootless Podman runner; read-only проверки выполняет Claw.
 - Skills загружаются launcher из platform/skills; отдельный оркестратор не создаётся.
