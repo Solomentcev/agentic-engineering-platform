@@ -130,6 +130,52 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "human_approval_required": {
+            "const": true
+          }
+        },
+        "required": [
+          "human_approval_required"
+        ]
+      },
+      "then": {
+        "required": [
+          "human_approval_reason"
+        ],
+        "properties": {
+          "human_approval_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "accept",
+              "revise",
+              "reject"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "human_approval_required": {
+            "const": false
+          }
+        }
+      }
     }
   ]
 }
