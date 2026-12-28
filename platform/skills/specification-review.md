@@ -7,7 +7,7 @@
 2. Прочитай исходные acceptance criteria и ограничения напрямую; не полагайся на пересказ Implementer.
 3. Для каждого AC проверь наличие ровно одной оценки и проследи цепочку: AC → затронутый код → наблюдаемое поведение → тест/evidence.
 4. Найди отсутствующую, частичную или выходящую за scope реализацию; проверь, не изменены ли сами требования, контракт или критерии.
-5. Сверь quality_gates с verifier evidence: каждый required gate должен иметь реальный результат для той же задачи и ревизии. Проверь, что все automated AC связаны с CHECK-ID и evidence.
+5. Если blocking_questions в task spec не пуст, verdict не может быть pass; зафиксируй insufficient_evidence и причину. Сверь quality_gates с verifier evidence: каждый required gate должен иметь реальный результат для той же задачи и ревизии. Проверь, что все automated AC связаны с CHECK-ID и evidence.
 6. Для code changes проверь применимость test/lint/SAST/secret_scan; для dependency changes — dependency_scan; для build/CI changes — build/policy. Отсутствующий применимый required gate означает insufficient_evidence, а не pass.
 7. Не считай отсутствие finding доказательством выполнения.
 
