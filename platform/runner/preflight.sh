@@ -79,6 +79,16 @@ podman run --rm \
     touch /tmp/preflight-tmpfs-write
     touch /workspace/.workspace-write-test
     rm /workspace/.workspace-write-test
+    cap_eff=""
+    no_new_privs=""
+    while read -r key value rest; do
+      case "$key" in
+        CapEff:) cap_eff="$value" ;;
+        NoNewPrivs:) no_new_privs="$value" ;;
+      esac
+    done < /proc/self/status
+    test "$cap_eff" = "0000000000000000" || { echo "ОШИБКА: capabilities не сброшены" >&2; exit 24; }
+    test "$no_new_privs" = "1" || { echo "ОШИБКА: no-new-privileges не включён" >&2; exit 25; }
     if test -S /run/podman/podman.sock || test -S /var/run/docker.sock || test -S "/run/user/$(id -u)/podman/podman.sock"; then
       echo "ОШИБКА: управляющий socket доступен внутри контейнера" >&2
       exit 22
