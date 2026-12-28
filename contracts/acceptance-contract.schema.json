@@ -30,7 +30,7 @@
       "properties": {
         "url": {
           "type": "string",
-          "format": "uri"
+          "minLength": 1
         },
         "revision": {
           "type": "string",
@@ -46,7 +46,8 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "description"
+          "description",
+          "verification"
         ],
         "properties": {
           "id": {
@@ -56,6 +57,16 @@
           "description": {
             "type": "string",
             "minLength": 1
+          },
+          "verification": {
+            "enum": [
+              "automated",
+              "manual",
+              "judge"
+            ]
+          },
+          "verification_details": {
+            "type": "string"
           }
         }
       }
