@@ -31,11 +31,10 @@ jobs:
             npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 ajv compile -s "$schema" --spec=draft2020 -c ajv-formats >/dev/null
             echo "OK $schema"
           done
-      - name: Проверить WorkflowSpec и соответствие Skills
+      - name: Проверить WorkflowSpec, роли и Skills
         shell: bash
         run: |
           set -euo pipefail
-          set -x
           file=platform/workflow/workflow.json
           test "$(jq -r '.name' "$file")" = "agentic-engineering-platform"
           test "$(jq '.nodes | length' "$file")" -gt 0
@@ -51,78 +50,26 @@ jobs:
             jq -e --arg id "$id" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | type == "string" and length > 0)' "$file" >/dev/null
           done
           check_skill() {
-            local node="$1" skill="$2"
-            local expected
+            local node="$1" skill="$2" expected
             expected="$(cat "platform/skills/$skill.md")"
-            jq -e --arg id "$node" --arg expected "$expected" '.nodes[] | select(.id == $id) | .appendSystemPrompt == $expected' "$file" >/dev/null
-          echo "OK skill $node -> $skill"
-          }
-          compose_skills() {
-            local result="" skill
-            for skill in "$@"; do
-              if [[ -n "$result" ]]; then result+=
-          jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .permissionMode == "plan" and .jsonSchema.title == "Independent Judge Report")] | length == 4' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write")] | length == 2' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.continueConversation == true)] | length == 2' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
-          jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[0].when.all[]; .type == "structured_eq" and .node == "adjudication" and .field == "decision" and .value == "accept")' "$file" >/dev/null
-          jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 3)' "$file" >/dev/null
-          for pair in "specification:contracts/task-spec.schema.json" "planning:contracts/implementation-plan.schema.json" "adjudication:contracts/adjudication.schema.json"; do
-            node="${pair%%:*}"; schema="${pair##*:}"
-            expected="$(cat "$schema")"
-            jq -e --arg id "$node" --argjson expected "$expected" '.nodes[] | select(.id == $id) | .jsonSchema == $expected' "$file" >/dev/null
-          done
-          for id in judge_specification judge_code judge_testing judge_security; do
-            expected="$(cat contracts/judge-report.schema.json)"
-            jq -e --arg id "$id" --argjson expected "$expected" '.nodes[] | select(.id == $id) | .jsonSchema == $expected' "$file" >/dev/null
-          done
-      - name: Проверить обязательные security-поля контрактов
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -e '.properties.tamperChecks.const == true' contracts/acceptance-contract.schema.json >/dev/null
-          jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.args.prefixItems[2].const] | all(. == "--pull=never")' contracts/acceptance-contract.schema.json >/dev/null
-          jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-input.schema.json >/dev/null
-          jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-spec.schema.json >/dev/null
-      - name: Проверить наличие Skills
-        shell: bash
-        run: |
-          set -euo pipefail
-          for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication java-backend-development java-testing ci-cd-engineering observability-engineering application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
-            test -s "platform/skills/$skill.md"
-          done
-      - name: Запретить самописные исполняемые модули
-        shell: bash
-        run: |
-          if find . -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.py' \) -not -path './.git/*' | grep -q .; then
-            echo "В репозитории обнаружен исполняемый JS/Python-код; workflow должен оставаться декларативным."
-            exit 1
-          fi
-\n\n---\n\n'; fi
-              result+="$(cat "platform/skills/$skill.md")"
-            done
-            printf '%s' "$result"
-          }
-          check_prompt() {
-            local node="$1"; shift
-            local expected
-            expected="$(compose_skills "$@")"
-            jq -e --arg id "$node" --arg expected "$expected" '.nodes[] | select(.id == $id) | .appendSystemPrompt == $expected' "$file" >/dev/null
-            echo "OK prompt $node -> $*"
+            jq -e --arg id "$node" --arg expected "$expected" '.nodes[] | select(.id == $id) | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
+            echo "OK $node -> $skill"
           }
           check_skill specification requirements-engineering
           check_skill planning repository-analysis-and-planning
-          check_prompt implementation implementation-and-testing java-backend-development ci-cd-engineering observability-engineering
-          check_prompt test_engineering implementation-and-testing java-testing application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics
+          expected="$(cat platform/skills/implementation-and-testing.md; printf '\n\n---\n\n'; cat platform/skills/backend-and-database-development.md; printf '\n\n---\n\n'; cat platform/skills/ci-cd-engineering.md; printf '\n\n---\n\n'; cat platform/skills/observability-engineering.md)"
+          jq -e --arg expected "$expected" '.nodes[] | select(.id == "implementation") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
+          echo "OK implementation -> base + applicable engineering Skills"
+          expected="$(cat platform/skills/implementation-and-testing.md; printf '\n\n---\n\n'; cat platform/skills/java-testing.md; printf '\n\n---\n\n'; cat platform/skills/application-analysis-and-test-design.md; printf '\n\n---\n\n'; cat platform/skills/test-automation-development.md; printf '\n\n---\n\n'; cat platform/skills/test-infrastructure-and-diagnostics.md)"
+          jq -e --arg expected "$expected" '.nodes[] | select(.id == "test_engineering") | (.appendSystemPrompt | sub("\\n+$"; "")) == $expected' "$file" >/dev/null
+          echo "OK test_engineering -> base + applicable testing Skills"
           check_skill judge_specification specification-review
           check_skill judge_code architecture-code-review
           check_skill judge_testing testing-review
           check_skill judge_security security-review
           check_skill adjudication adjudication
-          echo "OK all role prompts are synchronized with the 15-skill catalog"
           jq -e '[.nodes[] | select(.id | startswith("judge_")) | select(.sandboxMode == "read-only" and .permissionMode == "plan" and .jsonSchema.title == "Independent Judge Report")] | length == 4' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write")] | length == 2' "$file" >/dev/null
-          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.continueConversation == true)] | length == 2' "$file" >/dev/null
+          jq -e '[.nodes[] | select(.id == "implementation" or .id == "test_engineering") | select(.sandboxMode == "workspace-write" and .continueConversation == true)] | length == 2' "$file" >/dev/null
           jq -e '[.nodes[] | select(.kind == "verifier" and .contract == "run")] | length == 2' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[0].when.all[]; .type == "structured_eq" and .node == "adjudication" and .field == "decision" and .value == "accept")' "$file" >/dev/null
           jq -e '.nodes[] | select(.id == "decision_router") | any(.routes[1].when.all[]; .type == "visits_lt" and .node == "implementation" and .n == 3)' "$file" >/dev/null
@@ -143,13 +90,14 @@ jobs:
           jq -e '[.properties.checks.items.properties.spec.oneOf[] | select(.properties.type.const == "command" or .properties.type.const == "metric") | .properties.args.prefixItems[2].const] | all(. == "--pull=never")' contracts/acceptance-contract.schema.json >/dev/null
           jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-input.schema.json >/dev/null
           jq -e '(.required | index("human_approval_required")) != null and any(.allOf[]; .if.properties.risk_level.enum == ["high","critical"] and .then.properties.human_approval_required.const == true)' contracts/task-spec.schema.json >/dev/null
-      - name: Проверить наличие Skills
+      - name: Проверить наличие всех Skills
         shell: bash
         run: |
           set -euo pipefail
-          for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing independent-review adjudication; do
+          for skill in requirements-engineering repository-analysis-and-planning implementation-and-testing specification-review architecture-code-review testing-review security-review adjudication backend-and-database-development java-testing ci-cd-engineering observability-engineering application-analysis-and-test-design test-automation-development test-infrastructure-and-diagnostics; do
             test -s "platform/skills/$skill.md"
           done
+          test "$(find platform/skills -maxdepth 1 -type f -name '*.md' | wc -l)" -eq 15
       - name: Запретить самописные исполняемые модули
         shell: bash
         run: |
