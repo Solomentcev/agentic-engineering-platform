@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Результат выпуска инженерного изменения",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "release_id",
+    "run_id",
+    "task_id",
+    "status",
+    "pre_release_defects",
+    "escaped_defects",
+    "maintenance_hours"
+  ],
+  "properties": {
+    "release_id": {
+      "type": "string",
+      "pattern": "^REL-[A-Za-z0-9._:-]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "released",
+        "rolled_back",
+        "not_released"
+      ]
+    },
+    "released_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "release_reference": {
+      "type": "string"
+    },
+    "pre_release_defects": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "escaped_defects": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maintenance_hours": {
+      "type": "number",
+      "minimum": 0
+    },
+    "maintenance_cost": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
