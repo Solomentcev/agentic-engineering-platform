@@ -77,7 +77,7 @@
                   |
        pre_verification_router
             /          \
-     verified           not verified
+   verifier completed   verifier failed
         |                    |
         v                    v
 judge_specification     exception_gate
@@ -174,7 +174,7 @@ approval implementer exception_gate
 
 Оба verifier запускают один и тот же caller-owned contract, переданный в Claw при старте. Контракт и его SHA-256 фиксируются до запуска агентов.
 
-Предварительный узел verification_pre расположен после реализации и Test Engineer. Сразу после него pre_verification_router проверяет verified, пока результат ещё не понижен последующими agent-узлами. Если контракт не прошёл, запуск уходит в exception_gate и Judge не запускаются. Если прошёл, он даёт Judge и Adjudicator фактические результаты проверок. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
+Предварительный узел verification_pre расположен после реализации и Test Engineer. Сразу после него pre_verification_router проверяет, что verifier завершился и сохранил результат. Если сам verifier не смог выполниться, запуск уходит в exception_gate. Если verifier завершился с refuted или verified, Judge получают evidence; при исправимых провалах Adjudicator может вернуть задачу на ограниченный цикл исправлений. Финальный узел verification повторяет тот же контракт после Judge и арбитража. Двойной запуск намеренный: Claw считает последующий agent-узел изменяющим рабочую область и понижает прежний verified до unverified. Финальная проверка возвращает достоверный вердикт для текущего состояния дерева.
 
 Command и metric checks запускаются через platform/harness/run-check.mjs внутри rootless Podman: network=none, read-only rootfs, без host secrets и без доступа к container socket; writable mount только для текущего worktree. File и diff_policy выполняются как read-only проверки Claw. HTTP и screenshot checks в текущем launcher запрещены. tamperChecks/canary отключён, поскольку Claw запускает canary вне контейнера; автоматический fixer отключён.
 
