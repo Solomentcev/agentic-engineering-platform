@@ -324,7 +324,7 @@ Claw ledger предоставляет runtime-метрики: длительн�
 1. Схемы acceptance contract, Judge report и adjudication приведены к реальному формату workflow; остальные схемы ещё требуют проверки на исполняемом Claw.
 2. Задача и caller-owned contract передаются через штатный Claw MCP workflow_start; отдельный программный launcher отсутствует.
 3. Декларативный WorkflowSpec с девятью ролями, четырьмя Judge, двумя verifier и human gates хранится в platform/workflow/workflow.json; фактический запуск на локальном Claw ещё не подтверждён.
-4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду; её профиль и изоляция на машине оператора ещё не подтверждены.
+4. Проверки недоверенного кода должны вызываться через отдельную rootless Podman/VM среду. Добавлен локальный preflight `platform/runner/preflight.sh`, проверяющий rootless=true и базовый контейнерный профиль; на машине оператора он ещё не запускался и не закрывает остальные пункты No-Go.
 5. OS sandbox write agents и read-only режим Judge необходимо независимо продемонстрировать на локальном Claw до benchmark.
 6. Пятнадцать Skills добавлены в platform/skills и связаны с девятью ролями в декларативном WorkflowSpec и каталоге. Четыре Judge получают разные инструкции; Implementer и Test Engineer — базовый Skill и применимые доменные процедуры.
 7. Benchmark запускается только после закрытия всех No-Go пунктов раздела 10.
