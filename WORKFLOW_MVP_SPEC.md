@@ -99,12 +99,24 @@ judge_specification     exception_gate
         |
         v
    decision_router
-      /       \
- accept +     other
- verified     result
-    |            |
-    v            v
-approval_gate exception_gate
+   /      |         \
+accept  revise      other
++verified +budget    result
+  |       |           |
+  v       v           v
+approval implementer exception_gate
+          |
+       test_engineering
+          |
+     verification_pre
+          |
+      four Judges
+          |
+      adjudication
+          |
+      verification
+          |
+   decision_router (повтор; максимум 2 исправления)
 ~~~
 
 Четыре Judge — отдельные узлы Claw типа `agent`, каждый со своей ролью, входами, Skill, полномочиями и JSON-отчётом. В первой конфигурации они выполняются последовательно, чтобы не перегружать ограниченный контекст и локальные ресурсы. Fan-out не используется.
