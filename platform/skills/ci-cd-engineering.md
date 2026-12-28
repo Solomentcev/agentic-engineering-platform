@@ -9,7 +9,7 @@
 5. Установи timeout, concurrency/cancel и cleanup. Не кэшируй токены и данные между trust boundaries.
 6. Не удаляй required checks, не добавляй skip/continue-on-error для обязательных gates, не маскируй ошибки. Deploy только из проверенной ревизии и с human approval.
 
-Проверь отрицательный сценарий: обязательный job завершается ошибкой при провале шага. Свяжи jobs с AC/CHECK-ID. Не утверждай, что branch protection/secrets настроены без фактического evidence; не выполняй deploy.
+Проверь: обязательный job падает при ошибке шага. Свяжи jobs с AC/CHECK-ID. Branch protection/secrets подтверждай evidence. Не выполняй deploy.
 
 ## Проверка и приёмка
 Каждый изменённый job связан с AC/CHECK-ID; обязательный шаг при ошибке блокирует pipeline. Branch protection и secrets считаются настроенными только при наличии фактического evidence.
