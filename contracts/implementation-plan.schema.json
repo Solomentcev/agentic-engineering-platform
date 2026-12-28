@@ -8,7 +8,8 @@
     "schema_version",
     "task_id",
     "repository_revision",
-    "tasks"
+    "tasks",
+    "execution_order"
   ],
   "properties": {
     "schema_version": {
@@ -90,8 +91,11 @@
     },
     "execution_order": {
       "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^PLAN-[0-9]{3,}$"
       }
     }
   }
