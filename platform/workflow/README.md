@@ -15,8 +15,9 @@ Workflow описан декларативно в workflow.json и исполн�
 7. Четыре независимых read-only Judge: Specification, Architecture & Code, Testing, Security.
 8. adjudication — Adjudicator сопоставляет четыре заключения и evidence.
 9. verification — финальный запуск того же acceptance contract после изменений; только он является итоговым quality gate.
-10. decision_router — accept ведёт к approval gate; исправимый revise возвращает задачу в цикл максимум на два прохода.
-11. approval_gate или exception_gate — обязательное решение человека.
+10. decision_router — accept ведёт к approval gate; исправимый revise возвращает задачу в цикл максимум на два прохода, остальные случаи — в exception gate.
+11. approval_gate или exception_gate — обязательное решение человека; каждый gate явно переходит в `workflow_end`.
+12. `workflow_end` — терминальный router без маршрутов. После него run завершается; одобрение исключения не переходит в обычный approval и не создаёт ложного заявления о verified результате.
 
 ## Наблюдение через Dashboard и steering через операторскую консоль
 
@@ -52,7 +53,7 @@ Claw не передаёт содержимое spec.contract в prompt аген
 Начальный task_intake — human gate. После старта:
 1. Передай JSON-объект task_input + acceptance_contract через workflow_steer({ runId, text }) или clawo workflow steer.
 2. Подтверди прохождение intake через workflow_approve({ runId, approved: true }) или clawo workflow approve.
-3. Для финального результата отвечай только на approval_gate. Одобрение exception_gate означает рассмотрение исключения, но не разрешает интеграцию.
+3. Для финального результата отвечай только на approval_gate. Одобрение exception_gate означает рассмотрение исключения, но не разрешает интеграцию. Оба gate после ответа завершают run через workflow_end.
 
 Workflow запускается из доверенного operator MCP host. Не подключай Claw MCP ко всем агентам целевого репозитория: он предоставляет полномочия управления запусками, а не обычный read-only инструмент Judge.
 
