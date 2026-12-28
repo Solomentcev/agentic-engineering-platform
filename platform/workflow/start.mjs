@@ -83,15 +83,16 @@ const input = readJson(path.resolve(inputFile));
 const task = input.task;
 const repository = input.repository;
 const execution = input.execution;
-if (typeof task?.task_id !== "string" || typeof task?.title !== "string" || typeof task?.description !== "string") die("task: нужны строковые task_id, title, description");
-if (!Array.isArray(task.scope?.in_scope) || task.scope.in_scope.length === 0 || !Array.isArray(task.scope?.out_of_scope)) die("task.scope должен содержать in_scope (непустой) и out_of_scope");
+if (typeof task?.task_id !== "string" || !/^TASK-[A-Za-z0-9._:-]+$/.test(task.task_id) || typeof task?.title !== "string" || !task.title || typeof task?.description !== "string" || !task.description) die("task: нужны task_id TASK-..., title и description");
+if (!Array.isArray(task.scope?.in_scope) || task.scope.in_scope.length === 0 || task.scope.in_scope.some((x) => typeof x !== "string") || !Array.isArray(task.scope?.out_of_scope) || task.scope.out_of_scope.some((x) => typeof x !== "string")) die("task.scope должен содержать строковые in_scope (непустой) и out_of_scope");
+if (task.constraints !== undefined && (!Array.isArray(task.constraints) || task.constraints.some((x) => typeof x !== "string"))) die("task.constraints должен быть массивом строк");
 if (!repository?.path || !path.isAbsolute(repository.path) || !repository?.url || !/^[0-9a-f]{40}$/i.test(repository.revision || "")) {
   die("repository: нужны path, url и точный 40-символьный revision");
 }
 if (typeof execution?.image !== "string" || !execution.image.trim()) die("execution.image обязателен");
 if (task.risk_level && !["low", "medium", "high", "critical"].includes(task.risk_level)) die("task.risk_level должен быть low|medium|high|critical");
 const repoPath = path.resolve(repository.path);
-if (!fs.statSync(repoPath).isDirectory()) die("repository.path не является каталогом");
+try { if (!fs.statSync(repoPath).isDirectory()) die("repository.path не является каталогом"); } catch (error) { die("repository.path недоступен: " + error.message); }
 let head, remote;
 try {
   head = git(repoPath, ["rev-parse", "HEAD"]);
