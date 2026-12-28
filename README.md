@@ -18,7 +18,8 @@
 |---|---|
 | `platform/workflow/workflow.json` | Декларативный WorkflowSpec Claw |
 | `platform/workflow/run-options.json` | Параметры вызова Claw MCP вне WorkflowSpec, включая лимит расходов |
-| `platform/skills/` | 15 универсальных и доменных Skills, связанных с девятью ролями |
+| `platform/roles/` | 9 спецификаций ответственности, входов, результатов и полномочий ролей |
+| `platform/skills/` | 12 универсальных и доменных Skills, связанных с девятью ролями |
 | `platform/runner/` | Локальный preflight rootless Podman для среды verifier; не заменяет No-Go аудит |
 | `contracts/` | JSON Schema входов, контрактов, Judge, арбитража и результатов выпуска |
 | `templates/` | Intake, acceptance contract и post-release outcome шаблоны |

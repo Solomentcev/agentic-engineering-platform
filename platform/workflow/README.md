@@ -84,7 +84,18 @@ Claw сохраняет run state, события и evidence bundle. Worktree w
 
 ## Контекст и Skills
 
-forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта и evidence verification_pre; он не видит финальный verification, который выполняется после него. Failed required checks запрещают accept, но могут привести к revise при исправимом дефекте и выполнении правил. decision_router пропускает accept только при verified финальном verification. Implementer и Test Engineer продолжают свои сессии при возврате на исправление и получают предыдущие Judge/Adjudicator/Verifier outputs.
+Контекстные входы исполнителей намеренно ограничены:
+
+| Узел | Передаваемые результаты |
+|---|---|
+| Implementer | specification, planning, test_engineering, adjudication, verification_pre |
+| Test Engineer | specification, planning, implementation, adjudication, verification_pre |
+| Каждый Judge | только необходимые для его специализации артефакты и verification_pre; отчёты других Judge исключены |
+| Adjudicator | specification, четыре Judge reports и verification_pre |
+
+Такой состав сокращает повторение больших отчётов в малом контекстном окне. Полные acceptance criteria, ограничения безопасности и evidence не отбрасываются; сжимается только повторяющийся контекст.
+
+forum=false: Judge не получают сообщения и отчёты друг друга. Каждый Judge получает только свои inputs; Adjudicator получает все четыре отчёта и evidence verification_pre; он не видит финальный verification, который выполняется после него. Failed required checks запрещают accept, но могут привести к revise при исправимом дефекте и выполнении правил. decision_router пропускает accept только при verified финальном verification. Implementer и Test Engineer продолжают свои сессии при возврате на исправление. Implementer получает specification, planning, результат Test Engineer, сводку Adjudicator и verification_pre; Test Engineer — specification, planning, результат Implementer, сводку Adjudicator и verification_pre. Полные отчёты четырёх Judge повторно не передаются исполнителям напрямую; финальный verification им не передаётся.
 
 Claw 8.15.1 не загружает Skill-файлы AgentNode по файловому пути. Поэтому:
 - Specification Agent и Planner получают тексты своих универсальных Skills;
@@ -92,7 +103,7 @@ Claw 8.15.1 не загружает Skill-файлы AgentNode по файлов
 - четыре Judge получают разные специализированные Skills;
 - Adjudicator получает отдельный Skill арбитража.
 
-Всего 15 Skills: восемь универсальных и семь доменных. Канонические инструкции находятся в platform/skills; CI сверяет встроенные appendSystemPrompt с исходными файлами. При изменении Skill обновляй WorkflowSpec в том же изменении.
+Всего 12 Skills: восемь универсальных и четыре доменных. Четыре прежних тестовых процедуры объединены в test-engineering. Девять ролевых спецификаций находятся в platform/roles; они задают ответственность и полномочия, а короткая автономная формулировка роли встроена непосредственно в prompt узла. Канонические Skills находятся в platform/skills; CI сверяет встроенные appendSystemPrompt с исходными файлами. При изменении Skill обновляй WorkflowSpec в том же изменении.
 
 ## Схемы и повторы
 
