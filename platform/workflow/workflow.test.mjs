@@ -129,7 +129,8 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(posted.contract.checkEnv, "minimal");
   assert.equal(posted.contract.fixOnFailureRounds, 0);
   assert.equal(posted.contract.tamperChecks, false);
-  assert.deepEqual(posted.contract.checks[0].criterion_ids, ["AC-001"]);
+  assert.equal(posted.contract.checks[0].id, "CHECK-001");
+  assert.equal(posted.contract.checks[0].spec.type, "command");
 
   const nodes = posted.spec.nodes;
   const ids = nodes.map((node) => node.id);
@@ -145,6 +146,8 @@ test("launcher отправляет в Claw 8.15.1 полный workflow и call
   assert.equal(implementer.sandboxMode, "workspace-write");
   const judge = nodes.find((node) => node.id === "judge_code");
   assert.equal(judge.engine, "opencode");
+  assert.match(judge.prompt, /acceptance_check_mapping/);
+  assert.match(nodes.find((node) => node.id === "adjudication").prompt, /CHECK-001/);
   assert.equal(judge.sandboxMode, "read-only");
 
   const preRouter = nodes.find((node) => node.id === "pre_verification_router");
