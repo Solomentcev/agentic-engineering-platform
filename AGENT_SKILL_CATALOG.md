@@ -34,14 +34,14 @@
 
 | Skill | Применяется | Обязательный результат |
 |---|---|---|
-| requirements-engineering | Specification Agent | Task spec по схеме; исходные AC и CHECK-ID сохранены без изменений |
+| requirements-engineering | Specification Agent | Task spec по схеме; исходные AC сохранены без изменений; все checks перенесены в quality_gates с категориями |
 | repository-analysis-and-planning | Repository Analyst & Planner | Проверенный план/DAG с реальными путями, зависимостями, AC-ID и рисками |
 | implementation-and-testing | Implementer, Test Engineer | Ограниченный diff; матрица AC → assertions/тесты; список непроверенного |
 | specification-review | Specification Judge | Отдельный Judge Report с оценкой каждого AC и evidence |
 | architecture-code-review | Architecture & Code Judge | Отдельный Judge Report с конкретными findings и file:line |
 | testing-review | Testing Judge | Отдельный Judge Report по тестам и достоверности verifier evidence |
 | security-review | Security Judge | Отдельный Judge Report с threat path, условиями эксплуатации и severity |
-| adjudication | Adjudicator | Формальное решение и матрица AC → CHECK → Judge → evidence |
+| adjudication | Adjudicator | Формальное решение и матрица AC → CHECK → quality gate → Judge → evidence |
 
 ### 3.2. Доменные Skills
 
@@ -56,6 +56,9 @@
 | test-infrastructure-and-diagnostics | Изменение test harness/окружения или диагностика падений | Среда, данные, readiness, cleanup, логи и классификация причин отказа |
 
 Доменные Skills не привязаны к LB_Calc_Web, Autotests или другому конкретному репозиторию. Их выбирают по фактическому Project Context и affected_paths. Неприменимые инструкции игнорируются; использование Skill не расширяет scope.
+
+
+Каждый check в caller-owned acceptance contract обязан иметь category и required. Допустимые категории: test, lint, build, sast, secret_scan, dependency_scan, policy, custom. Specification Agent копирует их в task-spec. Применимые обязательные gates: тесты для изменений поведения; lint и SAST/secret_scan для изменений исходного кода; dependency_scan для изменений зависимостей; build/policy для изменений сборки и CI. Отсутствующий обязательный gate или evidence блокирует автоматический accept.
 
 ## 4. Матрица Role → Skills
 
