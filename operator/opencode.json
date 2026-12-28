@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "timeout": {
+      "startup": 45000,
+      "catalog": 30000,
+      "execution": 600000
+    },
+    "servers": {
+      "clawo": {
+        "type": "local",
+        "command": ["clawo-mcp"],
+        "protocol": "legacy"
+      }
+    }
+  }
+}
